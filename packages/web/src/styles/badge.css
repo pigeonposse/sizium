@@ -1,15 +1,62 @@
 .badge {
-	@apply px-2 py-0.5 text-xs bg-primary-900/20 rounded-full;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	width: fit-content;
+	padding: 0.26rem 0.6rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	font-size: 0.74rem;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
+
 .badge--primary {
-	@apply  text-primary-200/40;
+	border-color: var(--border);
+	background: rgba(115, 117, 225, 0.1);
+	color: var(--text-soft);
 }
+
+a.badge--primary:hover {
+	border-color: var(--border-strong);
+	background: rgba(115, 117, 225, 0.2);
+	color: var(--primary-pale);
+}
+
 .badge--secondary {
-	@apply text-primary-900 bg-primary-400 ;
+	border-color: rgba(175, 186, 242, 0.2);
+	background: rgba(175, 186, 242, 0.16);
+	color: var(--primary-pale);
 }
+
 .badge--tertiary {
-	@apply text-primary-300 bg-primary-600/30;
+	border-color: rgba(115, 117, 225, 0.28);
+	background: rgba(94, 87, 212, 0.22);
+	color: var(--primary-light);
 }
+
+.badge--success {
+	border-color: rgba(110, 231, 183, 0.3);
+	background: rgba(110, 231, 183, 0.12);
+	color: var(--success);
+}
+
 .badge--warning {
-	@apply text-yellow-500 bg-yellow-600/20;
+	border-color: var(--warning-border);
+	background: var(--warning-bg);
+	color: var(--warning-soft);
+}
+
+.badge--danger {
+	border-color: var(--danger-border);
+	background: var(--danger-bg);
+	color: var(--danger-soft);
+}
+
+.badge--outline {
+	border-color: var(--border-strong);
+	background: transparent;
+	color: var(--primary-soft);
 }

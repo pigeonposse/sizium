@@ -5,7 +5,9 @@ const {
 	exit, argv,
 } = appProcess
 
-export { exit }
+export {
+	exit,
+}
 
 /**
  * This is not recomended but is for not display `(node:31972) [DEP0040] DeprecationWarning:
@@ -101,3 +103,36 @@ export const existsFlag = ( v: string, isAlias = false ) => {
 export const existsCmd = ( v: string ) => argv.includes( v )
 export const noFlags = () => argv.length <= 2
 
+/**
+ * Returns positional arguments, skipping values that belong to value flags.
+ *
+ * @returns {string[]} Positional argument values.
+ */
+export const getPositionalValues = (): string[] => {
+
+	const args             = argv.slice( 2 )
+	const valueFlags       = new Set( [
+		'-i',
+		'--input',
+		'-r',
+		'--res',
+	] )
+	const values: string[] = []
+
+	for ( let i = 0; i < args.length; i++ ) {
+
+		const arg = args[i]
+		if ( !arg ) continue
+		if ( arg.startsWith( '-' ) ) {
+
+			if ( !arg.includes( '=' ) && valueFlags.has( arg ) ) i++
+			continue
+
+		}
+		values.push( arg )
+
+	}
+
+	return values
+
+}

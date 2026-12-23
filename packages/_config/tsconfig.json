@@ -26,13 +26,15 @@
 		 * of JS in `.svelte` files.
 		 */
 		"allowJs": true,
-		"checkJs": true,
+		"checkJs": false,
 		"noEmit": true,
 		"isolatedModules": true,
 		"importHelpers": true,
 		"removeComments": false,
 		"allowSyntheticDefaultImports": true,
 		"outDir": "./dist",
-		"baseUrl": "./src"
+		"types": [
+			"node"
+		]
 	},
 }

@@ -1,1 +1,3 @@
-export { default as Confetti } from './index.svelte'
+export {
+	default as Confetti,
+} from './index.svelte'

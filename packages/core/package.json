@@ -1,6 +1,6 @@
 {
 	"name": "@sizium/core",
-	"version": "2.0.6",
+	"version": "2.1.0",
 	"description": "Get the actual size of any local or remote package",
 	"keywords": [
 		"package",
@@ -62,15 +62,16 @@
 		"test": "vitest run src"
 	},
 	"dependencies": {
-		"semver": "7.7.3"
+		"semver": "7.8.6"
 	},
 	"devDependencies": {
-		"@schemastore/package": "0.0.10",
+		"@schemastore/package": "1.0.7",
 		"@sizium/repo-config": "workspace:*",
-		"@types/semver": "7.7.1"
+		"@types/semver": "7.8.0"
 	},
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
-	}
+	},
+	"sideEffects": false
 }

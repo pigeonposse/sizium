@@ -206,7 +206,7 @@ input: string;
 
 ###### Description
 
-Set the input
+npm package name, optionally with a version range
 
 ###### get.requestBody?
 

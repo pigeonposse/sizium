@@ -3,7 +3,6 @@
 	// copy of: https://github.com/Mitcheljager/svelte-confetti/blob/master/src/lib/Confetti.svelte
 	import { onMount } from 'svelte'
 
-	/** @type {{size?: number, x?: any, y?: any, duration?: number, infinite?: boolean, delay?: any, colorRange?: any, colorArray?: any, amount?: number, iterationCount?: number, fallDistance?: string, rounded?: boolean, cone?: boolean, noGravity?: boolean, xSpread?: number, destroyOnComplete?: boolean, disableForReducedMotion?: boolean}} */
 	let {
 		size = 10,
 		x = [ -0.5, 0.5 ],
@@ -51,11 +50,13 @@
 
 {#if !complete}
 	<div
-		class="confetti-holder"
-		class:cone
-		class:no-gravity={noGravity}
-		class:reduced-motion={disableForReducedMotion}
-		class:rounded
+		class={[
+			'confetti-holder',
+			cone && 'cone',
+			noGravity && 'no-gravity',
+			disableForReducedMotion && 'reduced-motion',
+			rounded && 'rounded',
+		]}
 	>
 		{#each { length: amount } as _}
 			<div

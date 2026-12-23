@@ -1,5 +1,5 @@
-/// <reference types="@svaio/pwa/types" />
-/// <reference types="@svaio/media/types" />
+/// <reference types="@unplugin-pwa/core/info" />
+/// <reference types="@unplugin-pwa/core/pwa-assets" />
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces

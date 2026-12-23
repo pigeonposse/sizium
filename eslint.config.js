@@ -7,7 +7,7 @@
  */
 import { setConfig } from '@dovenv/theme-pigeonposse/eslint'
 
-export default setConfig( {
+const config = setConfig( {
 	general    : 'ts',
 	gitignore  : true,
 	json       : true,
@@ -25,6 +25,17 @@ export default setConfig( {
 		'**/.dovenv/**/templates/*',
 		'**/*.{svelte,html}',
 		'**/api-client/data/**/*',
+		'**/dev-dist/**',
+		'**/build/**',
+		'**/.svelte-kit/**',
+		'**/.cloudflare/**',
 	],
 } )
 
+export default [
+	...config,
+	{
+		files : [ 'packages/lib/package.json' ],
+		rules : { 'package-json/no-redundant-publishConfig': 'off' },
+	},
+]

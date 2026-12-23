@@ -1,4 +1,3 @@
-
 import {
 	bold,
 	green,
@@ -20,14 +19,16 @@ export const printHelp = ( name: string, description: string, docsURL: string, v
 
 ${description}
 
-${bold( 'Usage:' )} ${cyan( name )} ${green( '<command>' )} ${yellow( '[...flags]' )} 
+${bold( 'Usage:' )} ${cyan( name )} ${green( '<package[,package...]>' )} ${yellow( '[...flags]' )}
+       ${cyan( name )} ${yellow( '-i' )} ${green( '<package[,package...]>' )} ${yellow( '[...flags]' )}
 
 ${bold( 'Options:' )}      
 
   ${yellow( '-i, --input' )}           ${dim( 'Library input. Accepted:' )}
                          ${dim( '  - libraryID (name@version)' )}
+                         ${dim( '  - comma-separated list for comparison (chalk,react)' )}
                          ${dim( '  - path (dir to project / file to package.json)' )}
-                         ${dim( '  - URL (to https://www.npmjs.com/package/${name} or link to package.json)' )}
+                         ${dim( '  - URL (to https://www.npmjs.com/package/chalk or link to package.json)' )}
   ${yellow( '-r, --res' )}             ${dim( `Type of response. ${Object.values( RES_TYPE ).join( ', ' )}` )}
 
 ${bold( 'Global options:' )}
@@ -38,11 +39,20 @@ ${bold( 'Global options:' )}
 
 ${bold( 'Examples:' )}
 
-  ${dim( 'From name' )}              ${cyan( `${name} --input chalk` )}
-  ${dim( 'From name and version' )}  ${cyan( `${name} --input binarium@2.0.5` )}
+  ${dim( 'From name (positional)' )} ${cyan( `${name} chalk` )}
+  ${dim( 'From name with flag' )}    ${cyan( `${name} -i clippium` )}
+  ${dim( 'Name and version' )}       ${cyan( `${name} binarium@2.0.5` )}
+  ${dim( 'Compare packages' )}       ${cyan( `${name} clippium,sizium` )}
+  ${dim( 'Compare with flag' )}      ${cyan( `${name} -i clippium,sizium` )}
+  ${dim( 'Compare as JSON' )}        ${cyan( `${name} clippium,sizium --res ${RES_TYPE.JSON}` )}
+  ${dim( 'With npm / npx' )}        ${cyan( `npx sizium clippium,sizium` )}
+                         ${cyan( `npx sizium -i clippium` )}
+  ${dim( 'With pnpm' )}              ${cyan( `pnpm dlx sizium -i clippium` )}
+  ${dim( 'With bun' )}               ${cyan( `bunx sizium -i clippium` )}
+  ${dim( 'With Deno' )}              ${cyan( `deno run -A npm:sizium -i clippium` )}
   ${dim( 'From local dir' )}         ${cyan( `${name} -i ./` )}
   ${dim( 'From package file' )}      ${cyan( `${name} -i ./package.json` )}
-  ${dim( 'From URL' )}               ${cyan( `${name} -i https://raw.githubusercontent.com/pigeonposse/binarium/refs/heads/main/package.json` )}  
+  ${dim( 'From URL' )}               ${cyan( `${name} -i https://raw.githubusercontent.com/pigeonposse/binarium/refs/heads/main/package.json` )}
   ${dim( 'Return only size' )}       ${cyan( `${name} -i chalk --res ${RES_TYPE.SIZE}` )}
 
 ${bold( 'More info:' )}               ${magenta( underline( docsURL ) )}

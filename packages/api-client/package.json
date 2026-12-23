@@ -1,6 +1,6 @@
 {
 	"name": "@sizium/api-client",
-	"version": "2.0.6",
+	"version": "2.1.0",
 	"description": "REST API client for Sizium. Get the actual size of any local or remote package",
 	"keywords": [
 		"api",
@@ -55,13 +55,14 @@
 		"test:unit": "vitest run src --passWithNoTests"
 	},
 	"devDependencies": {
-		"@backan/builder": "0.2.8",
-		"@backan/client": "0.2.8",
+		"@backan/builder": "0.2.11",
+		"@backan/client": "0.2.11",
 		"@sizium/api": "workspace:*",
 		"@sizium/repo-config": "workspace:*"
 	},
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
-	}
+	},
+	"sideEffects": false
 }

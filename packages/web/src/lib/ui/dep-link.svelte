@@ -1,19 +1,26 @@
 <script lang="ts">
 
 	let {
-		href, label, icon,
+		href,
+		label,
+		icon,
+		target = '_blank',
 	}: {
-		href  : string
-		label : string
-		icon  : string
+		href    : string
+		label   : string
+		icon    : string
+		target? : '_blank' | '_self'
 	} = $props()
 
 </script>
+
 <a
-	class={[ 'tooltip tooltip--top', 'h-4 w-4 text-primary-300' ]}
+	class={[ 'tooltip tooltip--top', 'icon-link' ]}
 	aria-label={label}
-	href={href}
-	target="_blank"
+	{href}
+	rel="noopener noreferrer"
+	{target}
+	title={label}
 >
 	<span class={icon}></span>
 </a>

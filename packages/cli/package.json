@@ -1,6 +1,6 @@
 {
 	"name": "@sizium/cli",
-	"version": "2.0.6",
+	"version": "2.1.0",
 	"description": "Get the actual size of any local or remote package",
 	"keywords": [
 		"bin",
@@ -56,9 +56,10 @@
 		"dev": "tsx src/bin.ts"
 	},
 	"dependencies": {
-		"@clippium/updater": "1.0.2"
+		"@clippium/updater": "1.0.5"
 	},
 	"devDependencies": {
+		"@sizium/core": "workspace:*",
 		"@sizium/repo-config": "workspace:*"
 	},
 	"peerDependencies": {
@@ -67,5 +68,6 @@
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
-	}
+	},
+	"sideEffects": false
 }

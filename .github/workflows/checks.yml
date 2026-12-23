@@ -19,9 +19,9 @@ env:
 permissions:
   contents: write # to create release (changesets/action)
   pull-requests: write # to create pull request (changesets/action)
-  issues: write # to post issue comments (changesets/action
+  issues: write # to post issue comments (changesets/action)
   id-token: write # to use OpenID Connect token for provenance (changesets/action)
-  actions: write 
+  actions: write
 
 ###############################################################################
 # JOBS
@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   checks:
-    runs-on: 'macos-14' # this is arm64 and we needed for build bins
+    runs-on: 'macos-14' # this is arm64 and we need it for build bins
     steps:
 
       #########################################################################
@@ -37,15 +37,15 @@ jobs:
       #########################################################################
 
       - name: ⬇️🛑 Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@0.12.1
+        uses: styfle/cancel-workflow-action@0.13.1
       - name: ⬇️🛎 Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: ⬇️🥡 Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
       - name: ⬇️🟢 Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22.12.0
+          node-version: 24
           cache: 'pnpm'
 
       - name: 🐙😺 Check GitHub API Rate Limit
@@ -63,22 +63,23 @@ jobs:
             GH_TOKEN: ${{ env.GITHUB_TOKEN }}
 
       - name: ⬇️📦 Install dependencies
-        run: |
-           export npm_config_build_from_source=false
-           pnpm install --no-frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile
+
+      - name: 🛡️ Audit production dependencies
+        run: pnpm audit --audit-level=high
 
       # Playwright binaries
       - name: Get installed Playwright version
         id: playwright-version
-        run: echo "PLAYWRIGHT_VERSION=$( node -e "console.log(require('./package.json').devDependencies['@playwright/test'])" )" >> $GITHUB_ENV
+        run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('./package.json').devDependencies['@playwright/test'])")" >> $GITHUB_ENV
       - name: Cache playwright binaries
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
       - name: ⬇️🌐 Install Playwright Browsers
-        run: pnpx playwright install --with-deps
+        run: pnpm exec playwright install --with-deps
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
       #########################################################################
@@ -115,13 +116,13 @@ jobs:
 
       - name: 📣 Create Release Pull Request or Publish to npm
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2.2.0
         with:
-          title: "chore(release): version packages 🦋"
-          version: pnpm . pkg version --silent
-          publish: pnpm . pkg publish --silent
-          commit: "chore(release): version packages 🦋 [skip ci]"
-          createGithubReleases: false
+          pr-title: "chore(release): version packages 🦋"
+          version-script: pnpm . pkg version --silent
+          publish-script: pnpm . pkg publish --silent
+          commit-message: "chore(release): version packages 🦋 [skip ci]"
+          create-github-releases: false
         env:
           GITHUB_TOKEN: ${{ env.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ env.NPM_TOKEN }}
@@ -143,7 +144,7 @@ jobs:
       #########################################################################
       - name: Add core version TAG to Github
         if: steps.updated.outputs.core_version != ''
-        uses: richardsimko/update-tag@v1
+        uses: richardsimko/update-tag@v3.0.0
         with:
           tag_name: ${{steps.updated.outputs.core_version}}
         env:
@@ -169,7 +170,7 @@ jobs:
 
       - name: 📚🐙😺➡️ Call to workflow for deploy Documentation
         if: steps.updated.outputs.core_version != ''
-        uses: benc-uk/workflow-dispatch@v1
+        uses: benc-uk/workflow-dispatch@v1.3.3
         with:
           workflow: release-docs.yml
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -181,7 +182,7 @@ jobs:
 
       - name: 📚🐙😺➡️ Call to workflow for deploy Web
         if: steps.updated.outputs.core_version != ''
-        uses: benc-uk/workflow-dispatch@v1
+        uses: benc-uk/workflow-dispatch@v1.3.3
         with:
           workflow: release-web.yml
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -190,17 +191,33 @@ jobs:
       #########################################################################
       # EXECUTABLES
       #########################################################################
-      - name: Release binaries
-        uses: ncipollo/release-action@v1
+      - name: 🧾 Generate checksums
         if: steps.updated.outputs.core_version != ''
-        with: 
+        run: |
+          cd packages/cli/build/compress
+          shasum -a 256 sizium-*.zip > ../sizium-checksums.txt
+
+      - name: Release binaries
+        uses: ncipollo/release-action@v1.21.0
+        if: steps.updated.outputs.core_version != ''
+        with:
           tag: "${{ steps.updated.outputs.core_version }}"
           draft: false
           prerelease: false
           allowUpdates: true
-          artifacts: "./packages/cli/build/compress/*.zip"
-        #   body: |
-        #     ${{steps.pkg.outputs.release_body}}
+          artifacts: "packages/cli/build/compress/*,packages/cli/build/sizium-checksums.txt"
           omitBodyDuringUpdate: true
 
-###############################################################################
+      - name: 🍺 Update Homebrew tap
+        if: steps.updated.outputs.core_version != ''
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.updated.outputs.core_version }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::HOMEBREW_TAP_TOKEN secret is not configured."
+            exit 1
+          fi
+          jq -n --arg version "$VERSION" \
+            '{event_type: "sizium-release", client_payload: {version: $version}}' \
+            | gh api repos/pigeonposse/homebrew-sizium/dispatches --input -

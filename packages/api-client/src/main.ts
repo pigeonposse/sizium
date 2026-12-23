@@ -7,7 +7,9 @@ type ClientRes = ReturnType<typeof createClientCore<paths>>
 
 const createClient = ( opts?: ClientOpts ): ClientRes => createClientCore<paths>( opts )
 
-export { createClient }
+export {
+	createClient,
+}
 export type {
 	ClientOpts,
 	ClientRes,

@@ -4,9 +4,10 @@ import type {
 	HTMLAttributes,
 } from 'svelte/elements'
 
+export type BadgeType = 'warning' | 'primary' | 'secondary' | 'tertiary' | 'success' | 'danger' | 'outline'
+
 export type BadgeContentProps = {
 	children? : Snippet
-	type?     : 'warning' | 'primary' | 'secondary' | 'tertiary'
+	type?     : BadgeType
 	link?     : HTMLAnchorAttributes
 } & HTMLAttributes<HTMLSpanElement>
-

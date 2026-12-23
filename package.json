@@ -31,6 +31,18 @@
 		"email": "angelo@pigeonposse.com",
 		"url": "https://github.com/angelespejo"
 	},
+	"contributors": [
+		{
+			"name": "Angelo",
+			"email": "angelo@pigeonposse.com",
+			"url": "https://github.com/angelespejo"
+		},
+		{
+			"name": "PigeonPosse",
+			"email": "dev@pigeonposse.com",
+			"url": "https://github.com/pigeonposse"
+		}
+	],
 	"type": "module",
 	"workspaces": [
 		"packages/*"
@@ -38,18 +50,21 @@
 	"scripts": {
 		"+": "pnpm -F",
 		".": "dovenv",
-		"build": "pnpm build:core && pnpm build:lib && pnpm build:api && pnpm build:docs && pnpm build:web",
+		"build": "pnpm build:core && pnpm build:lib && pnpm build:mcp && pnpm build:api && pnpm build:docs && pnpm build:web",
 		"build:api": "pnpm + api build && pnpm + api-client build && pnpm + node-server build",
 		"build:bin": "pnpm + cli build:bin",
 		"build:core": "pnpm + core build",
 		"build:docs": "pnpm + docs build",
 		"build:lib": "pnpm + cli build && pnpm + sizium build",
+		"build:mcp": "pnpm + mcp build",
 		"build:web": "pnpm + web build",
 		"lint:commit": "dovenv lint --silent commitlint",
 		"lint:eslint": "dovenv lint eslint --silent",
 		"lint:pkg": "dovenv lint custom -k pkg --silent",
 		"lint:staged": "dovenv lint staged --silent",
 		"prepare": "dovenv git husky --silent",
+		"security:audit": "pnpm audit --audit-level=high",
+		"security:outdated": "pnpm outdated -r",
 		"test": "pnpm run --sequential \"/test:.*/\"",
 		"test:check": "pnpm run --parallel check",
 		"test:check-ws": "dovenv check --silent",
@@ -57,26 +72,26 @@
 		"test:transform-ws": "dovenv transform --silent"
 	},
 	"devDependencies": {
-		"@changesets/changelog-github": "0.5.2",
-		"@changesets/cli": "2.29.8",
-		"@dovenv/core": "~1.6.1",
-		"@dovenv/theme-pigeonposse": "~1.6.1",
-		"@playwright/test": "1.57.0",
-		"@types/node": "25.0.9",
-		"binarium": "~2.1.2",
-		"eslint": "9.39.2",
-		"tslib": "2.8.1",
-		"tsx": "4.21.0",
-		"typescript": "5.9.3",
+		"@changesets/changelog-github": "2.0.1",
+		"@changesets/cli": "3.2.0",
+		"@dovenv/core": "~1.6.2",
+		"@dovenv/theme-pigeonposse": "~1.6.2",
+		"@playwright/test": "1.66.1",
+		"@types/node": "26.6.12",
+		"binarium": "~2.1.3",
+		"eslint": "10.17.0",
+		"tslib": "2.9.1",
+		"tsx": "4.23.16",
+		"typescript": "6.0.3",
 		"unbuild": "3.6.1",
-		"vite": "7.3.1",
-		"vite-plugin-dts": "4.5.4",
-		"vitest": "4.0.17"
+		"vite": "8.4.5",
+		"vite-plugin-dts": "5.1.2",
+		"vitest": "5.1.2"
 	},
 	"packageManager": "pnpm@10.28.0",
 	"engines": {
-		"node": ">=20.0.0",
-		"pnpm": ">=8.10.0"
+		"node": ">=22.17.0",
+		"pnpm": ">=10.0.0"
 	},
 	"extra": {
 		"id": "sizium",

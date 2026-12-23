@@ -5,30 +5,30 @@
 	let {
 		children,
 		class: Klass,
-		type,
+		type = 'primary',
+		link,
 		...rest
 	}: BadgeContentProps = $props()
 
+	const classes = $derived( [
+		'badge',
+		`badge--${type}`,
+		Klass,
+	] )
+
 </script>
 
-{#if rest.link}
+{#if link}
 	<a
-		class={[
-			'badge',
-			`badge--${type || 'primary'}`,
-			Klass,
-		]}
-		{...rest.link}
+		class={classes}
+		{...rest}
+		{...link}
 	>
 		{@render children?.()}
 	</a>
 {:else}
 	<span
-		class={[
-			'badge',
-			`badge--${type || 'primary'}`,
-			Klass,
-		]}
+		class={classes}
 		{...rest}
 	>
 		{@render children?.()}

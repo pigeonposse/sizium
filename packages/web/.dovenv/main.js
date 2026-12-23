@@ -6,15 +6,19 @@ import {
 
 import core from '../../../.dovenv/const.js'
 
-export default defineConfig( { custom : { favicon : {
-	desc : 'Copy favicon from {workspace}/docs',
-	fn   : async () => {
+export default defineConfig( {
+	custom : {
+		favicon : {
+			desc : 'Copy favicon from {workspace}/docs',
+			fn   : async () => {
 
-		await copyFile( {
-			input  : joinPath( core.workspaceDir, 'docs', 'public', 'logo.png' ),
-			output : joinPath( process.cwd(), 'static', 'favicon.png' ),
-		} )
-		console.log( 'Copied favicon!' )
+				await copyFile( {
+					input  : joinPath( core.workspaceDir, 'docs', 'public', 'logo.png' ),
+					output : joinPath( process.cwd(), 'static', 'favicon.png' ),
+				} )
+				console.log( 'Copied favicon!' )
 
+			},
+		},
 	},
-} } } )
+} )

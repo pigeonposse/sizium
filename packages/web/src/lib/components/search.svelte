@@ -2,41 +2,69 @@
 
 	import type { HTMLInputAttributes } from 'svelte/elements'
 
-	import { SEARCH_ICON } from '$icons'
-
-	let input: HTMLInputElement | undefined
+	import {
+		CLEAR_ICON,
+		SEARCH_ICON,
+	} from '#icons'
+	import { t } from '#settings'
 
 	let {
-		el = $bindable( input ),
 		value = $bindable( '' ),
 		size = 'medium',
 		id,
 		class: Klass,
+		loading = false,
+		onclear,
 		...rest
 	}: Omit<HTMLInputAttributes, 'size'> & {
-		el?          : HTMLInputElement
 		value        : string
 		placeholder? : string
-		size?        : 'medium' | 'small'
+		size?        : 'medium' | 'small' | 'large'
 		id           : string
+		loading?     : boolean
+		onclear?     : () => void
 	} = $props()
 
+	let input: HTMLInputElement | undefined = $state()
+
 </script>
+
 <div
 	class={[
 		'search',
-		size,
+		`search--${size}`,
 		Klass,
 	]}
 >
+	<span
+		class={[ 'search-icon', loading ? 'search-icon--loading' : SEARCH_ICON ]}
+		aria-hidden="true"
+	></span>
 	<input
 		bind:this={input}
 		{id}
-		class={[ 'search-input' ]}
+		class="search-input"
+		autocapitalize="off"
+		autocomplete="off"
+		spellcheck="false"
 		type="search"
-		bind:value={value}
+		bind:value
 		{...rest}
 	/>
-	<span class={[ 'search-icon', SEARCH_ICON ]}></span>
-</div>
+	{#if value}
+		<button
+			class="search-clear"
+			aria-label={t( 'clearSearch' )}
+			onclick={() => {
 
+				value = ''
+				onclear?.()
+				input?.focus()
+
+			}}
+			type="button"
+		>
+			<span class={CLEAR_ICON}></span>
+		</button>
+	{/if}
+</div>

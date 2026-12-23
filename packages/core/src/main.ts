@@ -12,7 +12,9 @@ import type { SiziumResponse } from './search/types'
 
 export type * from './search/types'
 
-export { SiziumError }
+export {
+	SiziumError,
+}
 
 /**
  * Represents the main class for handling package size.
@@ -59,9 +61,9 @@ export class Sizium {
 		if ( this.inputType == 'url' && this.input.startsWith( 'https://www.npmjs.com/package/' ) ) {
 
 			this.inputType = 'string'
-			const regex    = /^https:\/\/www\.npmjs\.com\/package\/([^\\/]+)\/?$/
+			const regex    = /^https:\/\/www\.npmjs\.com\/package\/([^/]+)\/?$/
 			const match    = this.input.match( regex )
-			if ( match ) this.input = match[0]
+			if ( match ) this.input = match[1]
 
 		}
 
@@ -116,4 +118,6 @@ export {
 	SiziumRegistry,
 	FILTER_TYPE,
 }
-export type { FilterType }
+export type {
+	FilterType,
+}

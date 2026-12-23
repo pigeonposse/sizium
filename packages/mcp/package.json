@@ -1,0 +1,75 @@
+{
+	"name": "@sizium/mcp",
+	"version": "2.1.0",
+	"description": "MCP server for Sizium. Inspect package sizes, dependencies and lifecycle scripts before installing",
+	"keywords": [
+		"agent",
+		"ai",
+		"inspector",
+		"mcp",
+		"modelcontextprotocol",
+		"package",
+		"pigeonposse",
+		"pkg-size",
+		"pp",
+		"size"
+	],
+	"homepage": "https://docs.sizium.pigeonposse.com/guide/mcp",
+	"bugs": {
+		"url": "https://github.com/pigeonposse/sizium/issues",
+		"email": "dev@pigeonposse.com"
+	},
+	"repository": {
+		"type": "https",
+		"url": "https://github.com/pigeonposse/sizium/",
+		"directory": "packages/mcp"
+	},
+	"funding": {
+		"type": "individual",
+		"url": "https://pigeonposse.com/?popup=donate"
+	},
+	"license": "MIT",
+	"author": {
+		"name": "Angelo",
+		"email": "angelo@pigeonposse.com",
+		"url": "https://github.com/angelespejo"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/main.d.mts",
+				"default": "./dist/main.mjs"
+			}
+		}
+	},
+	"main": "dist/main.mjs",
+	"module": "dist/main.mjs",
+	"types": "dist/main.d.ts",
+	"bin": {
+		"sizium-mcp": "dist/bin.mjs"
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "unbuild",
+		"dev": "tsx src/bin.ts",
+		"test": "vitest run src"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "1.32.3",
+		"@sizium/core": "workspace:*",
+		"semver": "7.8.6",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@sizium/repo-config": "workspace:*",
+		"@types/semver": "7.8.0"
+	},
+	"publishConfig": {
+		"access": "public",
+		"registry": "https://registry.npmjs.org/"
+	},
+	"sideEffects": false
+}

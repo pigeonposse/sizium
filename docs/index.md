@@ -5,34 +5,48 @@ layout: home
 hero:
   name: SIZIUM
   tagline: Find the true size of an npm package
-  text: Get the true size of any local or remote package
+  text: See how much an npm package really takes once installed.
   image:
     src: /logo.png
     alt: Sizium
   actions:
     - theme: brand
       text: Get started
-      link: /guide
+      link: /guide/
     - theme: alt
-      text: View on GitHub
-      link: https://github.com/pigeonposse/sizium/
+      text: Open the web app
+      link: https://sizium.pigeonposse.com
 features:
-  - title: Get started
-    icon: 🏁
-    details: Start your project now
-    link: /guide
-  - title: Library
+  - title: True package size
+    icon: 📦
+    details: Total unpacked size of the package plus every dependency, in KB and MB.
+    link: /guide/
+  - title: Dependency inspector
+    icon: 🛡️
+    details: >-
+      Filter and sort the tree, check module types, types, licenses, and install
+      scripts.
+    link: /guide/web
+  - title: CLI & library
     icon: 📚
-    details: Check the documentation
-    link: /guide/core
-  - title: CLI
-    icon: 🔢
-    details: Check the CLI documentation
-    link: /guide/cli
+    details: >-
+      Use Sizium from your terminal or inside your Node.js and TypeScript
+      projects.
+    link: /guide/lib/
   - title: REST API
     icon: 🌐
-    details: Check the Rest API documentation
-    link: /guide/api
+    details: Embed the API in your own server or use the ready-to-run Node.js server.
+    link: /guide/api/
+  - title: Core library
+    icon: ☀️
+    details: A lightweight package for your own tools when you do not need the CLI.
+    link: /guide/core/
+  - title: Open source & free
+    icon: 🏁
+    details: >-
+      MIT licensed, no accounts or API keys, and safe to run without installing
+      packages.
+    link: /guide/faq
 
 ---
 

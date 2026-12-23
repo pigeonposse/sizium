@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "2.0.5",
+    "version": "2.1.0",
     "title": "@sizium/api",
     "description": "REST API for Sizium. Get the actual size of any local or remote package",
     "contact": {
@@ -23,10 +23,12 @@
           {
             "schema": {
               "type": "string",
-              "description": "Set the input"
+              "minLength": 1,
+              "maxLength": 214,
+              "description": "npm package name, optionally with a version range"
             },
             "required": true,
-            "description": "Set the input",
+            "description": "npm package name, optionally with a version range",
             "name": "input",
             "in": "query"
           }

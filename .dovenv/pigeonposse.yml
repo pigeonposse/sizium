@@ -12,6 +12,6 @@ web:
     type:
       - library
     license:
-      name: GPL-3.0
+      name: MIT
       url: https://github.com/pigeonposse/sizium/blob/main/LICENSE
     status: active

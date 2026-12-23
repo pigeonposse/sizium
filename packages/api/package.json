@@ -1,6 +1,6 @@
 {
 	"name": "@sizium/api",
-	"version": "2.0.6",
+	"version": "2.1.0",
 	"description": "REST API for Sizium. Get the actual size of any local or remote package",
 	"keywords": [
 		"api",
@@ -32,11 +32,15 @@
 	},
 	"type": "module",
 	"exports": {
-		".": "./dist/main.js"
+		".": {
+			"types": "./dist/src/main.d.ts",
+			"import": "./dist/main.js",
+			"default": "./dist/main.js"
+		}
 	},
 	"main": "dist/main.js",
 	"module": "dist/main.js",
-	"types": "dist/main.d.ts",
+	"types": "dist/src/main.d.ts",
 	"files": [
 		"dist"
 	],
@@ -49,14 +53,15 @@
 	},
 	"dependencies": {
 		"@sizium/core": "workspace:*",
-		"backan": "0.2.8"
+		"backan": "0.2.11"
 	},
 	"devDependencies": {
-		"@hono/vite-dev-server": "0.24.1",
+		"@hono/vite-dev-server": "0.26.1",
 		"@sizium/repo-config": "workspace:*"
 	},
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
-	}
+	},
+	"sideEffects": false
 }

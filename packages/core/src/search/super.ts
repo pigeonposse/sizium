@@ -14,6 +14,43 @@ import type {
 
 type SiziumErrorID = typeof ERROR_ID[keyof typeof ERROR_ID]
 
+export type RegistryPackument = {
+	'versions'?  : Record<string, RegistryPackageJSON>
+	'dist-tags'? : { latest?: string } & Record<string, string>
+}
+
+const encodePackageName = ( name: string ) => {
+
+	if ( name.startsWith( '@' ) )
+		return name.split( '/' ).map( encodeURIComponent ).join( '/' )
+	return encodeURIComponent( name )
+
+}
+
+const normalizeAuthor = ( author?: PackageJSON['author'] ): PackageInfo['author'] | undefined => {
+
+	if ( !author ) return undefined
+
+	if ( typeof author === 'string' ) {
+
+		const match = author.match( /^(.*?)\s*[<(](https?:\/\/[^>)\s]+)[>)]?$/ )
+		if ( match ) return {
+			name : match[1].trim(),
+			url  : match[2],
+		}
+		return undefined
+
+	}
+
+	if ( author.name && author.url ) return {
+		name : author.name,
+		url  : author.url,
+	}
+
+	return undefined
+
+}
+
 export class SiziumError extends TypedError<SiziumErrorID, {
 	msg : string
 	e?  : unknown
@@ -29,6 +66,7 @@ export class PackageSuper {
 	ERROR_ID = ERROR_ID
 	Error = SiziumError
 	#processedPackages : Set<string> = new Set()
+	#registryCache     : Map<string, Promise<RegistryPackument>> = new Map()
 	protected LIFE_CYCLE_SCRIPTS = LIFE_CYCLE_SCRIPTS
 
 	constructor(
@@ -99,13 +137,8 @@ export class PackageSuper {
 			isESM       : data.type === 'module',
 			isCommonJS  : data.type !== 'module',
 			types       : !!data.types,
-			author      : data.author && data.author.url
-				? {
-					name : data.author.name,
-					url  : data.author.url,
-				}
-				: undefined,
-			url : {
+			author      : normalizeAuthor( data.author ),
+			url         : {
 				homepage   : normalizeRepositoryUrl( data.homepage ),
 				repository : normalizeRepositoryUrl(
 					typeof data.repository === 'string'
@@ -151,6 +184,46 @@ export class PackageSuper {
 
 	}
 
+	async #getRegistryPackument( packageName: string ): Promise<RegistryPackument> {
+
+		const cached = this.#registryCache.get( packageName )
+		if ( cached ) return cached
+
+		const request = ( async () => {
+
+			const response = await fetch( `https://registry.npmjs.org/${encodePackageName( packageName )}`, {
+				headers : { Accept: 'application/json' },
+				signal  : AbortSignal.timeout( 15_000 ),
+			} )
+
+			if ( !response.ok ) {
+
+				if ( response.status === 404 )
+					throw new Error( `Package "${packageName}" not found (404 Not Found).` )
+				throw new Error( `Failed to fetch data. HTTP Status: ${response.status}` )
+
+			}
+
+			return await response.json() as RegistryPackument
+
+		} )()
+
+		this.#registryCache.set( packageName, request )
+
+		try {
+
+			return await request
+
+		}
+		catch ( error ) {
+
+			this.#registryCache.delete( packageName )
+			throw error
+
+		}
+
+	}
+
 	protected async getRegistryData( opts: {
 		name         : string
 		version      : string
@@ -167,22 +240,14 @@ export class PackageSuper {
 
 		try {
 
-			const response = await fetch( `https://registry.npmjs.org/${packageName}` )
-			if ( !response.ok ) {
+			const res = await this.#getRegistryPackument( packageName )
 
-				if ( response.status === 404 )
-					throw new Error( `Package "${packageName}" not found (404 Not Found).` )
-				else
-					throw new Error( `Failed to fetch data. HTTP Status: ${response.status}` )
-
-			}
-			const res = await response.json()
-
-			const selectedVersion = getVersion( version, Object.keys( res.versions ) )
-				|| res['dist-tags'].latest
+			const versions        = Object.keys( res.versions || {} )
+			const selectedVersion = getVersion( version, versions )
+				|| res['dist-tags']?.latest
 				|| 'latest'
 
-			const data = res.versions[selectedVersion] as RegistryPackageJSON
+			const data = res.versions?.[selectedVersion] as RegistryPackageJSON | undefined
 
 			if ( !data ) throw new Error( `Version ${version} (${selectedVersion}) not found` )
 

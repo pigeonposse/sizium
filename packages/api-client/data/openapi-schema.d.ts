@@ -10,7 +10,7 @@ export interface paths {
         get: {
             parameters: {
                 query: {
-                    /** @description Set the input */
+                    /** @description npm package name, optionally with a version range */
                     input: string;
                 };
                 header?: never;

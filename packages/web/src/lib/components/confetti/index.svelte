@@ -7,10 +7,11 @@
 <Confetti
 	amount={100}
 	colorArray={[
-		'white',
+		'var(--primary-pale)',
 		'var(--theme-primary)',
 		'var(--theme-primary-900)',
 	]}
+	disableForReducedMotion={true}
 	duration={6000}
 	fallDistance="0px"
 	infinite={true}

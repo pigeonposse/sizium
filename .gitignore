@@ -70,3 +70,15 @@ packages/**/build
 docs/dev-dist
 **/docs/dev-dist
 **/web/dev-dist
+# Security / local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.cloudflare
+**/.cloudflare
+wrangler.toml
+wrangler.json
+wrangler.jsonc

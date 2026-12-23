@@ -1,21 +1,98 @@
 .popover {
-	@apply relative;
+	position: relative;
+	display: inline-flex;
+	align-items: center;
 }
-.popover:hover > .popover--content,
-.popover:focus-visible > .popover--content {
-	@apply flex;
+
+.popover.info {
+	margin: -0.15rem -0.3rem;
+	padding: 0.15rem 0.3rem;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 0.18s ease;
+}
+
+.popover.info:hover,
+.popover.info:focus-visible,
+.popover.info.popover--open {
+	background: rgba(115, 117, 225, 0.12);
 }
 
 .popover--content {
-	@apply absolute top-full left-0 mt-0 p-4 z-[99999] hidden flex-col gap-3 max-h-60 overflow-y-scroll w-max max-w-80;
-	@apply bg-primary-950 rounded-lg shadow-lg;
-	@apply break-words whitespace-normal;
+	position: absolute;
+	top: calc(100% + 0.55rem);
+	left: 0;
+	z-index: 1200;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	width: max-content;
+	max-width: min(22rem, 78vw);
+	max-height: 18rem;
+	padding: 0.75rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-md);
+	background: var(--popover-bg);
+	box-shadow: var(--shadow-md);
+	color: var(--text-soft);
+	font-size: 0.8rem;
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(-4px);
+	pointer-events: none;
+	transition: opacity 0.16s ease, transform 0.16s ease;
+	cursor: default;
 }
 
-.popover--content span, 
-.popover--content p {
-	@apply text-primary-50/50 text-xs;
+/* Invisible bridge so the pointer can travel from the trigger into the panel. */
+.popover--content::before {
+	content: '';
+	position: absolute;
+	top: -0.65rem;
+	left: 0;
+	right: 0;
+	height: 0.65rem;
 }
-.popover--content h4 > span{
-	@apply !text-primary-50;
+
+.popover:hover > .popover--content,
+.popover:focus-within > .popover--content,
+.popover--open > .popover--content {
+	opacity: 1;
+	visibility: visible;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+
+.popover--content p,
+.popover--content span {
+	color: var(--text-muted);
+	font-size: 0.78rem;
+}
+
+.popover--content h4 {
+	color: var(--primary-pale);
+	font-size: 0.8rem;
+}
+
+.popover--content h4 > span {
+	color: var(--primary-pale);
+}
+
+.popover--content::-webkit-scrollbar {
+	width: 6px;
+}
+
+.popover--content::-webkit-scrollbar-thumb {
+	border-radius: 999px;
+	background: rgba(142, 151, 235, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.popover--content {
+		transition: none;
+	}
+
 }

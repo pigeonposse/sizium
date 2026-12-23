@@ -1,51 +1,63 @@
 <script lang="ts">
 
-	import type { PkgInfo } from '$appstate'
+	import type { PkgInfo } from '#appstate'
 
 	import {
 		DONATE_ICON,
 		GITHUB_ICON,
+		NPM_ICON,
 		PACKAGE_ICON,
 		SEGURITY_ICON,
 		WEB_ICON,
-	} from '$icons'
-	import { DepLink } from '$ui'
+	} from '#icons'
+	import { t } from '#settings'
+	import { DepLink } from '#ui'
 
 	let { pkg }: { pkg: PkgInfo } = $props()
 
+	const socketUrl = $derived(
+		`https://socket.dev/npm/package/${pkg.name.split( '/' ).map( encodeURIComponent ).join( '/' )}`,
+	)
+
 </script>
 
-{#if pkg.url.unpkg}
+<div class="dep-links">
 	<DepLink
-		href={pkg.url.unpkg}
-		icon={PACKAGE_ICON}
-		label="UnPKG CDN"
+		href={pkg.url.npm}
+		icon={NPM_ICON}
+		label={t( 'viewOnNpm' )}
 	/>
-{/if}
-{#if pkg.url.repository}
+	{#if pkg.url.unpkg}
+		<DepLink
+			href={pkg.url.unpkg}
+			icon={PACKAGE_ICON}
+			label={t( 'unpkgCdn' )}
+		/>
+	{/if}
+	{#if pkg.url.repository}
+		<DepLink
+			href={pkg.url.repository}
+			icon={GITHUB_ICON}
+			label={t( 'repository' )}
+		/>
+	{/if}
+	{#if pkg.url.homepage}
+		<DepLink
+			href={pkg.url.homepage}
+			icon={WEB_ICON}
+			label={t( 'homepage' )}
+		/>
+	{/if}
+	{#if pkg.url.funding}
+		<DepLink
+			href={pkg.url.funding}
+			icon={DONATE_ICON}
+			label={t( 'sponsor' )}
+		/>
+	{/if}
 	<DepLink
-		href={pkg.url.repository}
-		icon={GITHUB_ICON}
-		label="Repository"
+		href={socketUrl}
+		icon={SEGURITY_ICON}
+		label={t( 'securityReport' )}
 	/>
-{/if}
-{#if pkg.url.homepage}
-	<DepLink
-		href={pkg.url.homepage}
-		icon={WEB_ICON}
-		label="Homepage"
-	/>
-{/if}
-{#if pkg.url.funding}
-	<DepLink
-		href={pkg.url.funding}
-		icon={DONATE_ICON}
-		label="Sponsor"
-	/>
-{/if}
-
-<DepLink
-	href={`https://socket.dev/npm/package/${pkg.name}`}
-	icon={SEGURITY_ICON}
-	label="Security"
-/>
+</div>

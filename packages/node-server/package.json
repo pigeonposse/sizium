@@ -1,6 +1,6 @@
 {
 	"name": "@sizium/node-server",
-	"version": "2.0.6",
+	"version": "2.1.0",
 	"description": "Node.js server for Sizium REST API. Get the actual size of any local or remote package",
 	"keywords": [
 		"node-server",
@@ -43,7 +43,7 @@
 		"test": "playwright test"
 	},
 	"dependencies": {
-		"@backan/server": "0.2.8",
+		"@backan/server": "0.2.11",
 		"@sizium/api": "workspace:*"
 	},
 	"devDependencies": {
@@ -52,5 +52,11 @@
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/main.d.ts",
+			"default": "./dist/main.mjs"
+		}
 	}
 }

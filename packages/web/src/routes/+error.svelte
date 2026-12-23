@@ -1,16 +1,29 @@
 <script lang="ts">
+
 	import { goto } from '$app/navigation'
+	import { page } from '$app/state'
+
+	import { ALERT_ICON } from '#icons'
+	import { t } from '#settings'
+
+	const title = $derived(
+		page.status === 404 ? t( 'errorNotFound' ) : t( 'errorGeneric' ),
+	)
+
 </script>
-<div class="text-center">
-	<div class="my-4">
-		<h1 class="text-8xl font-extrabold">404</h1>
-		<p class="text-2xl">Page not found</p>
-	</div>
+
+<div class="error-page">
+	<div class="error-page--icon"><span class={ALERT_ICON}></span></div>
+	<p class="error-page--code">{page.status}</p>
+	<h1>{title}</h1>
+	<p class="error-page--desc">
+		{page.error?.message || t( 'errorPageDescription' )}
+	</p>
 	<button
-		class="button button--primary mt-4"
+		class="button button--primary"
 		onclick={() => goto( '/' )}
 		type="button"
 	>
-		Go to Home
+		{t( 'errorGoHome' )}
 	</button>
 </div>
