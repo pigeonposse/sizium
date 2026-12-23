@@ -44,7 +44,6 @@ pnpm build   # production build for Cloudflare Workers
 The app uses `@sveltejs/adapter-cloudflare` and builds to `.cloudflare/output`. Deploy with the Cloudflare CLI:
 
 ```bash
-cf deploy
+cf deploy --prebuilt
 ```
-
 - Documentation modal Community tab includes project links (GitHub, issues, organization, homepage, docs, contributing, donate, license) and author/contributors sourced from the monorepo package.json.

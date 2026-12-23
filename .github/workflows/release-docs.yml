@@ -15,6 +15,7 @@ env:
     BUILD_CMD: 'pnpm build:core && pnpm build:lib && pnpm build:api && pnpm build:docs'
 permissions:
     contents: read
+    deployments: write
 
 ###############################################################################
 # JOBS
