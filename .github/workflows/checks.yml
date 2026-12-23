@@ -83,6 +83,22 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
       #########################################################################
+      # NPM AUTH
+      #########################################################################
+
+      - name: 🔑 Configure npm auth
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::NPM_SIZIUM_ACCESS_TOKEN secret is not configured."
+            exit 1
+          fi
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" >> "$HOME/.npmrc"
+          npm whoami
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_SIZIUM_ACCESS_TOKEN }}
+
+      #########################################################################
       # BUILD
       #########################################################################
 
@@ -126,6 +142,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ env.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ env.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_SIZIUM_ACCESS_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
 
       - name: Get updated versions if exists
