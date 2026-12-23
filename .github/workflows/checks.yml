@@ -9,6 +9,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      force-release:
+        description: 'Force release steps (tag, docs, web, binaries) for the current package version'
+        required: false
+        default: false
+        type: boolean
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
@@ -30,6 +36,9 @@ permissions:
 jobs:
   checks:
     runs-on: 'ubuntu-latest'
+    outputs:
+      core_version: ${{ steps.updated.outputs.core_version }}
+      core_version_major: ${{ steps.updated.outputs.core_version_major }}
     steps:
 
       #########################################################################
@@ -103,7 +112,7 @@ jobs:
       #########################################################################
 
       - name: 🏗 Build packages
-        run: pnpm build && pnpm build:bin
+        run: pnpm build
 
       #########################################################################
       # TEST
@@ -149,9 +158,16 @@ jobs:
         id: updated
         env:
           PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+          FORCE_RELEASE: ${{ inputs.force-release }}
         run: |
-          core_version=$(echo "$PUBLISHED_PACKAGES" | jq -r --arg name "$LIB_ID" '.[]? | select(.name == $name) | .version' | head -n1)
-          if [ -z "$core_version" ] && [ -n "$PUBLISHED_PACKAGES" ] && [ "$PUBLISHED_PACKAGES" != "[]" ]; then
+          core_version=""
+          if [ -n "$PUBLISHED_PACKAGES" ] && [ "$PUBLISHED_PACKAGES" != "[]" ]; then
+            core_version=$(echo "$PUBLISHED_PACKAGES" | jq -r --arg name "$LIB_ID" '.[]? | select(.name == $name) | .version' | head -n1)
+            if [ -z "$core_version" ]; then
+              core_version=$(node -p "require('./packages/core/package.json').version")
+            fi
+          fi
+          if [ -z "$core_version" ] && [ "$FORCE_RELEASE" = "true" ]; then
             core_version=$(node -p "require('./packages/core/package.json').version")
           fi
           core_version_major=${core_version%%.*}
@@ -187,59 +203,16 @@ jobs:
         continue-on-error: true
 
       #########################################################################
-      # DOCS
+      # DEPLOYMENTS
       #########################################################################
 
-      - name: 📚🐙😺➡️ Call to workflow for deploy Documentation
-        if: steps.updated.outputs.core_version != ''
-        uses: benc-uk/workflow-dispatch@v1.3.3
-        with:
-          workflow: release-docs.yml
-          token: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-
-      #########################################################################
-      # WEB
-      #########################################################################
-
-      - name: 📚🐙😺➡️ Call to workflow for deploy Web
-        if: steps.updated.outputs.core_version != ''
-        uses: benc-uk/workflow-dispatch@v1.3.3
-        with:
-          workflow: release-web.yml
-          token: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-
-      #########################################################################
-      # EXECUTABLES
-      #########################################################################
-      - name: 🧾 Generate checksums
-        if: steps.updated.outputs.core_version != ''
-        run: |
-          cd packages/cli/build/compress
-          shasum -a 256 sizium-*.zip > ../sizium-checksums.txt
-
-      - name: Release binaries
-        uses: ncipollo/release-action@v1.21.0
-        if: steps.updated.outputs.core_version != ''
-        with:
-          tag: "${{ steps.updated.outputs.core_version }}"
-          draft: false
-          prerelease: false
-          allowUpdates: true
-          artifacts: "packages/cli/build/compress/*,packages/cli/build/sizium-checksums.txt"
-          omitBodyDuringUpdate: true
-
-      - name: 🍺 Update Homebrew tap
+      - name: 📚🐙😺➡️ Dispatch release workflows
         if: steps.updated.outputs.core_version != ''
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.updated.outputs.core_version }}
         run: |
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::HOMEBREW_TAP_TOKEN secret is not configured."
-            exit 1
-          fi
-          jq -n --arg version "$VERSION" \
-            '{event_type: "sizium-release", client_payload: {version: $version}}' \
-            | gh api repos/pigeonposse/homebrew-sizium/dispatches --input -
+          gh workflow run release-docs.yml --ref main
+          gh workflow run release-web.yml --ref main
+          gh workflow run release-binaries.yml --ref main -f version="$VERSION"
+        continue-on-error: true

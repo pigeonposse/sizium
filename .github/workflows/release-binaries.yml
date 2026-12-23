@@ -1,0 +1,87 @@
+###############################################################################
+# RELEASE BINARIES
+###############################################################################
+
+name: 🚀📦 Release Binaries
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build and release (for example 2.1.0)'
+        required: true
+        type: string
+
+concurrency: ${{ github.workflow }}-${{ inputs.version }}
+
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+permissions:
+  contents: write
+
+###############################################################################
+# JOBS
+###############################################################################
+
+jobs:
+  binaries:
+    # macOS is only required for building cross-platform executables.
+    runs-on: 'macos-15'
+    steps:
+
+      #########################################################################
+      # INIT
+      #########################################################################
+
+      - name: ⬇️🛎 Checkout
+        uses: actions/checkout@v7
+      - name: ⬇️🥡 Install pnpm
+        uses: pnpm/action-setup@v6
+      - name: ⬇️🟢 Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: ⬇️📦 Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      #########################################################################
+      # BUILD EXECUTABLES
+      #########################################################################
+
+      - name: 🏗 Build executables
+        run: pnpm build:core && pnpm build:lib && pnpm build:bin
+
+      - name: 🧾 Generate checksums
+        run: |
+          cd packages/cli/build/compress
+          shasum -a 256 sizium-*.zip > ../sizium-checksums.txt
+
+      #########################################################################
+      # RELEASE
+      #########################################################################
+
+      - name: 🚀 Publish GitHub release with binaries
+        uses: ncipollo/release-action@v1.21.0
+        with:
+          tag: "${{ inputs.version }}"
+          name: "${{ inputs.version }}"
+          draft: false
+          prerelease: false
+          allowUpdates: true
+          artifacts: "packages/cli/build/compress/*,packages/cli/build/sizium-checksums.txt"
+          omitBodyDuringUpdate: true
+
+      - name: 🍺 Update Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::HOMEBREW_TAP_TOKEN secret is not configured."
+            exit 1
+          fi
+          jq -n --arg version "$VERSION" \
+            '{event_type: "sizium-release", client_payload: {version: $version}}' \
+            | gh api repos/pigeonposse/homebrew-sizium/dispatches --input -
