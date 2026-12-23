@@ -147,8 +147,13 @@ jobs:
 
       - name: Get updated versions if exists
         id: updated
+        env:
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
         run: |
-          core_version=$(echo '${{ steps.changesets.outputs.publishedPackages }}' | jq -r '.[] | select(.name == "${{env.LIB_ID}}") | .version')
+          core_version=$(echo "$PUBLISHED_PACKAGES" | jq -r --arg name "$LIB_ID" '.[]? | select(.name == $name) | .version' | head -n1)
+          if [ -z "$core_version" ] && [ -n "$PUBLISHED_PACKAGES" ] && [ "$PUBLISHED_PACKAGES" != "[]" ]; then
+            core_version=$(node -p "require('./packages/core/package.json').version")
+          fi
           core_version_major=${core_version%%.*}
           echo Set changesets outputs
           echo '${{ toJSON(steps.changesets.outputs) }}'
