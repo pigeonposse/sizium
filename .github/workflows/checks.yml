@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   checks:
-    runs-on: 'macos-latest' # arm64 runner needed for build bins
+    runs-on: 'ubuntu-latest'
     steps:
 
       #########################################################################
