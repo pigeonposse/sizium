@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   checks:
-    runs-on: 'macos-14' # this is arm64 and we need it for build bins
+    runs-on: 'macos-latest' # arm64 runner needed for build bins
     steps:
 
       #########################################################################
