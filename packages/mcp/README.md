@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/github/license/pigeonposse/sizium?style=for-the-badge&color=green&logoColor=white)](/LICENSE)
 [![Version](https://img.shields.io/npm/v/sizium?style=for-the-badge&color=blue&label=Version)](https://www.npmjs.com/package/sizium)
 [![NPM package minimized gzipped size](https://img.shields.io/bundlejs/size/@sizium/mcp?style=for-the-badge&color=orange&label=Minimized+size&logoColor=white)](https://www.npmjs.com/package/@sizium/mcp)
-[![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/@sizium/mcp/2.1.0?style=for-the-badge&color=orange&logoColor=white)](https://www.npmjs.com/package/@sizium/mcp)
+[![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/@sizium/mcp/2.1.1?style=for-the-badge&color=orange&logoColor=white)](https://www.npmjs.com/package/@sizium/mcp)
 
 MCP server for Sizium. Inspect package sizes, dependencies and lifecycle scripts before installing
 
@@ -45,11 +45,11 @@ deno add @sizium/mcp
 ## ➕ More
 
 - 🌞 [Core](https://docs.sizium.pigeonposse.com/guide/core)
-- [Api-client](https://docs.sizium.pigeonposse.com/guide/api-client)
 - 📖 [Api](https://docs.sizium.pigeonposse.com/guide/api)
+- [Api-client](https://docs.sizium.pigeonposse.com/guide/api-client)
 - 🔢 [Cli](https://docs.sizium.pigeonposse.com/guide/cli)
-- [Lib](https://docs.sizium.pigeonposse.com/guide/lib)
 - [Mcp](https://docs.sizium.pigeonposse.com/guide/mcp)
+- [Lib](https://docs.sizium.pigeonposse.com/guide/lib)
 - [Node-server](https://docs.sizium.pigeonposse.com/guide/node-server)
 
 
