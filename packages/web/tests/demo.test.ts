@@ -530,6 +530,53 @@ test( 'splits search and package results into two desktop columns', async ( { pa
 
 } )
 
+test( 'left content width adapts to the available desktop column width', async ( { page } ) => {
+
+	await page.setViewportSize( {
+		width  : 1440,
+		height : 900,
+	} )
+	await page.goto( '/' )
+	await page.locator( '.dropzone--input' ).first().setInputFiles( {
+		name     : 'package.json',
+		mimeType : 'application/json',
+		buffer   : Buffer.from( JSON.stringify( {
+			name    : 'responsive-left-pkg',
+			version : '1.0.0',
+		} ) ),
+	} )
+	await expect( page.locator( '.pkg-title' ) ).toContainText( 'responsive-left-pkg', { timeout: 60_000 } )
+	await expect( page.locator( '.page-layout' ) ).toHaveClass( /page-layout--split/ )
+	const finder       = page.locator( '.page-left .finder' )
+	const initialWidth = await finder.evaluate( el => el.getBoundingClientRect().width )
+	expect( initialWidth ).toBeGreaterThan( 500 )
+	expect( initialWidth ).toBeLessThan( 620 )
+
+	const resizePanel = async ( deltaX: number ) => {
+
+		const box = await page.locator( '.desktop-panel-resizer' ).boundingBox()
+		if ( !box ) return
+		const x = box.x + box.width / 2
+		const y = box.y + box.height / 2
+		await page.mouse.move( x, y )
+		await page.mouse.down()
+		await page.mouse.move( x + deltaX, y, { steps: 6 } )
+		await page.mouse.up()
+
+	}
+
+	await resizePanel( 180 )
+	await expect.poll( () => finder.evaluate( el => el.getBoundingClientRect().width ) ).toBeGreaterThan( initialWidth + 50 )
+	const widerLeftWidth = await finder.evaluate( el => el.getBoundingClientRect().width )
+	expect( widerLeftWidth ).toBeLessThanOrEqual( 682 )
+
+	await resizePanel( -600 )
+	await expect.poll( () => finder.evaluate( el => el.getBoundingClientRect().width ) ).toBeLessThan( initialWidth )
+	const narrowerLeftWidth = await finder.evaluate( el => el.getBoundingClientRect().width )
+	expect( narrowerLeftWidth ).toBeGreaterThan( 250 )
+
+} )
+
 test( 'comparison shows dependency tabs and pivots between packages', async ( { page } ) => {
 
 	await page.goto( '/?s=vite,react' )
@@ -895,6 +942,27 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 		},
 	} )
 	await expect( page.locator( '.page-right' ) ).toHaveClass( /page-right--closed/ )
+	await expect( page.locator( '.panel-reopen' ) ).toBeVisible()
+	const mobileReopen = await page.evaluate( () => {
+
+		const button = document.querySelector( '.panel-reopen' )
+		const icon   = button?.querySelector( 'span[class*="i-"]' )
+		if ( !button || !icon ) return undefined
+		const box = button.getBoundingClientRect()
+		return {
+			rightGap  : Math.round( window.innerWidth - box.right ),
+			bottomGap : Math.round( window.innerHeight - box.bottom ),
+			radius    : getComputedStyle( button ).borderTopLeftRadius,
+			icon      : icon.className,
+		}
+
+	} )
+	expect( mobileReopen ).toMatchObject( {
+		rightGap  : 16,
+		bottomGap : 20,
+		radius    : '50%',
+	} )
+	expect( mobileReopen?.icon ).toContain( 'table-columns' )
 
 	await page.locator( 'input#s' ).fill( 'vite, react' )
 	await expect( page.locator( '.compare-card' ) ).toHaveCount( 2, { timeout: 60_000 } )
@@ -1049,6 +1117,28 @@ test( 'desktop results panel can be closed, reopened and resized with limits', a
 	await expect( panel ).toHaveClass( /page-right--closed/ )
 	await expect( page.locator( '.page-layout' ) ).toHaveClass( /page-layout--panel-closed/ )
 	await expect( page.locator( '.panel-reopen' ) ).toBeVisible()
+	const reopenButton = await page.evaluate( () => {
+
+		const button = document.querySelector( '.panel-reopen' )
+		const icon   = button?.querySelector( 'span[class*="i-"]' )
+		if ( !button || !icon ) return undefined
+		const box = button.getBoundingClientRect()
+		return {
+			right         : Math.round( box.right ),
+			viewportWidth : window.innerWidth,
+			centerY       : Math.round( box.top + box.height / 2 ),
+			viewportMidY  : Math.round( window.innerHeight / 2 ),
+			icon          : icon.className,
+			rightRadius   : getComputedStyle( button ).borderTopRightRadius,
+		}
+
+	} )
+	expect( reopenButton ).toMatchObject( {
+		right       : reopenButton?.viewportWidth,
+		rightRadius : '0px',
+	} )
+	expect( Math.abs( ( reopenButton?.centerY ?? 0 ) - ( reopenButton?.viewportMidY ?? 0 ) ) ).toBeLessThanOrEqual( 2 )
+	expect( reopenButton?.icon ).toContain( 'table-columns' )
 	const closedState = await page.evaluate( () => {
 
 		const left  = document.querySelector( '.page-left' )?.getBoundingClientRect()

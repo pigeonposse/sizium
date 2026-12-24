@@ -25,7 +25,7 @@
 		DOCUMENTATION_ICON,
 		DONATE_ICON,
 		GITHUB_ICON,
-		PACKAGE_ICON,
+		PANEL_ICON,
 	} from '#icons'
 	import {
 		settings,
@@ -472,7 +472,7 @@
 				title={t( 'showResults' )}
 				type="button"
 			>
-				<span class={PACKAGE_ICON}></span>
+				<span class={PANEL_ICON}></span>
 			</button>
 		{/if}
 	</div>

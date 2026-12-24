@@ -3428,37 +3428,44 @@ select:focus {
 /* Reopen button for the desktop results panel / mobile sheet */
 .panel-reopen {
 	position: fixed;
-	top: 0.75rem;
-	right: 0.75rem;
+	top: 50%;
+	right: 0;
 	z-index: 95;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	width: 42px;
-	height: 42px;
+	height: 56px;
 	padding: 0;
 	border: 1px solid var(--border-strong);
-	border-radius: 50%;
+	border-right: 0;
+	border-radius: 14px 0 0 14px;
 	background: var(--surface-strong);
 	color: var(--primary-soft);
-	font-size: 0.95rem;
-	box-shadow: var(--shadow-sm);
+	font-size: 1rem;
+	box-shadow: var(--shadow-md);
 	backdrop-filter: blur(14px);
+	transform: translateY(-50%);
 	transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.panel-reopen.tooltip {
+	position: fixed;
 }
 
 .panel-reopen:hover {
 	border-color: var(--primary-soft);
 	background: var(--surface-hover);
 	color: var(--primary-pale);
-	transform: translateY(-1px);
+	transform: translateY(-50%) translateX(-2px);
 }
 
 .panel-reopen.tooltip::after {
-	top: calc(100% + 6px);
+	top: 50%;
+	right: calc(100% + 6px);
 	bottom: auto;
-	left: 50%;
-	transform: translateX(-50%);
+	left: auto;
+	transform: translateY(-50%);
 }
 
 @media (max-width: 1079px) {
@@ -3466,7 +3473,16 @@ select:focus {
 	.panel-reopen {
 		top: auto;
 		right: 1rem;
-		bottom: calc(1rem + env(safe-area-inset-bottom));
+		bottom: calc(1.25rem + env(safe-area-inset-bottom));
+		width: 48px;
+		height: 48px;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		transform: none;
+	}
+
+	.panel-reopen:hover {
+		transform: translateY(-2px);
 	}
 
 }
@@ -3567,6 +3583,7 @@ select:focus {
 	}
 
 	.page-layout--split {
+		--left-content-max: clamp(380px, 82%, 680px);
 		display: grid;
 		grid-template-columns: minmax(260px, 1fr) var(--page-right-width, calc(100vw / 2));
 		align-items: stretch;
@@ -3742,7 +3759,7 @@ select:focus {
 		justify-content: center;
 		gap: 0.45rem;
 		width: 100%;
-		max-width: 380px;
+		max-width: var(--left-content-max);
 		margin: 1rem auto 0;
 		padding-top: 0.75rem;
 		font-size: 0.74rem;
@@ -3756,15 +3773,15 @@ select:focus {
 
 	.page-layout--split .article {
 		width: 100%;
-		max-width: 380px;
+		max-width: var(--left-content-max);
 		margin-inline: auto;
 	}
 
 	.page-layout--split .finder {
 		gap: 0.65rem;
 		width: 100%;
-		max-width: 380px;
-		margin-inline: auto;
+		max-width: 100%;
+		margin-inline: 0;
 	}
 
 	.page-layout--split .search-form {
@@ -3850,7 +3867,7 @@ select:focus {
 		align-items: center;
 		gap: 0.55rem;
 		width: 100%;
-		max-width: 420px;
+		max-width: var(--left-content-max);
 		margin: 0 auto 1rem;
 		text-align: center;
 	}
@@ -3931,7 +3948,7 @@ select:focus {
 	.page-layout--split .cli-cta {
 		gap: 0;
 		width: 100%;
-		max-width: 380px;
+		max-width: var(--left-content-max);
 		margin: 1rem auto 0.85rem;
 		padding: 0.78rem 0.85rem;
 		border-radius: var(--radius-md);
@@ -4006,7 +4023,7 @@ select:focus {
 
 	.page-layout--split .popular-packages {
 		width: 100%;
-		max-width: 380px;
+		max-width: var(--left-content-max);
 		margin: 0 auto;
 		padding: 0;
 	}
