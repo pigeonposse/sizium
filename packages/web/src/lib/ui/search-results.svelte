@@ -33,22 +33,77 @@
 
 	$effect( () => {
 
+		void pkg.activeQuery
+		void pkg.loading
+		void pkg.isCompare
+
 		if ( typeof window === 'undefined' ) return
-		const panel = resultsRoot?.closest( '.page-right' ) as HTMLElement | null
+		const root = resultsRoot
+		if ( !root ) return
+		const panel = root.closest( '.page-right' ) as HTMLElement | null
 		if ( !panel ) return
 
-		const update = () => {
+		let raf = 0
 
-			panel.classList.toggle( 'page-right--scrolled', panel.scrollTop > 72 )
+		const measureCompact = () => {
+
+			const compact = root.querySelector( '.result-sticky .pkg-compact, .compare-sticky .compare-compact' ) as HTMLElement | null
+			if ( !compact ) return
+			const height = compact.getBoundingClientRect().height
+			if ( height > 0 ) panel.style.setProperty( '--panel-compact-height', `${Math.ceil( height )}px` )
 
 		}
 
-		update()
-		panel.addEventListener( 'scroll', update, { passive: true } )
+		const update = () => {
+
+			const overview = root.querySelector( '.compare-main, .result .container-pkg' ) as HTMLElement | null
+			const anchor   = root.querySelector( '.result-sticky, .compare-sticky' ) as HTMLElement | null
+			if ( !overview || !anchor ) {
+
+				panel.classList.remove( 'page-right--scrolled' )
+				return
+
+			}
+
+			const panelRect  = panel.getBoundingClientRect()
+			const panelStyle = getComputedStyle( panel )
+			const padTop     = Number.parseFloat( panelStyle.paddingTop ) || 0
+			const topOffset  = Number.parseFloat( getComputedStyle( anchor ).top ) || 0
+			const barTop     = panelRect.top + padTop + topOffset
+			const isScrolled = overview.getBoundingClientRect().bottom <= barTop + 1
+			panel.classList.toggle( 'page-right--scrolled', isScrolled )
+
+		}
+
+		const schedule = () => {
+
+			if ( raf ) return
+			raf = requestAnimationFrame( () => {
+
+				raf = 0
+				measureCompact()
+				update()
+
+			} )
+
+		}
+
+		const resizeObserver = new ResizeObserver( schedule )
+		resizeObserver.observe( panel )
+		resizeObserver.observe( root )
+
+		schedule()
+		panel.addEventListener( 'scroll', schedule, { passive: true } )
+		window.addEventListener( 'resize', schedule )
+
 		return () => {
 
-			panel.removeEventListener( 'scroll', update )
+			if ( raf ) cancelAnimationFrame( raf )
+			resizeObserver.disconnect()
+			panel.removeEventListener( 'scroll', schedule )
+			window.removeEventListener( 'resize', schedule )
 			panel.classList.remove( 'page-right--scrolled' )
+			panel.style.removeProperty( '--panel-compact-height' )
 
 		}
 
@@ -110,64 +165,6 @@
 		{#if pkg.data}
 			<section class="result">
 				<div class="container-pkg">
-					<div class="pkg-compact">
-						<span class="pkg-compact--identity">
-							<a
-								href={pkg.data.main.url.npm}
-								rel="noopener noreferrer"
-								target="_blank"
-							>{pkg.data.main.name}</a>
-							<span>v{pkg.data.main.version}</span>
-						</span>
-						<span class="pkg-compact--metric">
-							<strong>{roundToTwoDecimals( pkg.data.sizeMB )} MB</strong>
-						</span>
-						<span class="pkg-compact--metric">
-							<strong>{pkg.data.packageNum}</strong> {t( 'packages' ).toLowerCase()}
-						</span>
-						<Popover.Root class="pkg-compact--info">
-							<span
-								class="icon-link pkg-compact--info-btn"
-								aria-label={t( 'details' )}
-							><span class={INFO_ICON}></span></span>
-							<Popover.Content>
-								<div class="pkg-compact--details">
-									<dl class="pkg-compact--dl">
-										<div>
-											<dt>{t( 'unpacked' )}</dt>
-											<dd>{roundToTwoDecimals( pkg.data.main.unpackedSizeMB )} MB</dd>
-										</div>
-										<div>
-											<dt>{t( 'packages' )}</dt>
-											<dd>{pkg.data.packageNum}</dd>
-										</div>
-										<div>
-											<dt>{t( 'module' )}</dt>
-											<dd>{pkg.data.main.isESM ? 'ESM' : pkg.data.main.isCommonJS ? 'CommonJS' : t( 'moduleUnknown' )}</dd>
-										</div>
-										<div>
-											<dt>{t( 'license' )}</dt>
-											<dd>{pkg.data.main.license || '—'}</dd>
-										</div>
-										<div>
-											<dt>{t( 'types' )}</dt>
-											<dd>{pkg.data.main.types ? t( 'yes' ) : t( 'no' )}</dd>
-										</div>
-									</dl>
-									<DepLinks pkg={pkg.data.main} />
-								</div>
-							</Popover.Content>
-						</Popover.Root>
-						<button
-							class="icon-link download-button tooltip tooltip--top"
-							aria-label={t( 'downloadJson' )}
-							onclick={() => pkg.downloadJSON()}
-							title={t( 'downloadJson' )}
-							type="button"
-						>
-							<span class={DOWNLOAD_ICON}></span>
-						</button>
-					</div>
 					<div class="container--header">
 						<div class="pkg-heading">
 							<span class="pkg-eyebrow">
@@ -239,6 +236,67 @@
 							</div>
 						</div>
 					{/if}
+				</div>
+
+				<div class="result-sticky">
+					<div class="pkg-compact">
+						<span class="pkg-compact--identity">
+							<a
+								href={pkg.data.main.url.npm}
+								rel="noopener noreferrer"
+								target="_blank"
+							>{pkg.data.main.name}</a>
+							<span>v{pkg.data.main.version}</span>
+						</span>
+						<span class="pkg-compact--metric">
+							<strong>{roundToTwoDecimals( pkg.data.sizeMB )} MB</strong>
+						</span>
+						<span class="pkg-compact--metric">
+							<strong>{pkg.data.packageNum}</strong> {t( 'packages' ).toLowerCase()}
+						</span>
+						<Popover.Root class="pkg-compact--info">
+							<span
+								class="icon-link pkg-compact--info-btn"
+								aria-label={t( 'details' )}
+							><span class={INFO_ICON}></span></span>
+							<Popover.Content>
+								<div class="pkg-compact--details">
+									<dl class="pkg-compact--dl">
+										<div>
+											<dt>{t( 'unpacked' )}</dt>
+											<dd>{roundToTwoDecimals( pkg.data.main.unpackedSizeMB )} MB</dd>
+										</div>
+										<div>
+											<dt>{t( 'packages' )}</dt>
+											<dd>{pkg.data.packageNum}</dd>
+										</div>
+										<div>
+											<dt>{t( 'module' )}</dt>
+											<dd>{pkg.data.main.isESM ? 'ESM' : pkg.data.main.isCommonJS ? 'CommonJS' : t( 'moduleUnknown' )}</dd>
+										</div>
+										<div>
+											<dt>{t( 'license' )}</dt>
+											<dd>{pkg.data.main.license || '—'}</dd>
+										</div>
+										<div>
+											<dt>{t( 'types' )}</dt>
+											<dd>{pkg.data.main.types ? t( 'yes' ) : t( 'no' )}</dd>
+										</div>
+									</dl>
+									<DepLinks pkg={pkg.data.main} />
+								</div>
+							</Popover.Content>
+						</Popover.Root>
+						<button
+							class="icon-link download-button tooltip tooltip--top"
+							aria-label={t( 'downloadJson' )}
+							onclick={() => pkg.downloadJSON()}
+							title={t( 'downloadJson' )}
+							type="button"
+						>
+							<span class={DOWNLOAD_ICON}></span>
+						</button>
+					</div>
 				</div>
 
 				{#if pkg.data.packages.length > 1 || pkg.data.isFiltered}

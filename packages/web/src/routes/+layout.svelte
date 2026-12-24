@@ -25,6 +25,7 @@
 		DOCUMENTATION_ICON,
 		DONATE_ICON,
 		GITHUB_ICON,
+		PACKAGE_ICON,
 	} from '#icons'
 	import {
 		settings,
@@ -42,10 +43,13 @@
 	const SHEET_MIN_RATIO = 0.35
 	const SHEET_MAX_RATIO = 0.92
 
-	let panelOpen         = $state( false )
-	let sheetHeightRatio  = $state( SHEET_MAX_RATIO )
-	let desktopPanelWidth = $state<number | null>( null )
-	let lastSheetQuery    = ''
+	let panelOpen                              = $state( false )
+	let sheetHeightRatio                       = $state( SHEET_MAX_RATIO )
+	let desktopPanelWidth                      = $state<number | null>( null )
+	let pageRight : HTMLDivElement | undefined = $state()
+	let isNarrow                               = $state( false )
+	let lastFocused : HTMLElement | null       = null
+	let lastSheetQuery                         = ''
 	let sheetDrag : { pointerId : number
 		startY                     : number
 		startRatio                 : number } | undefined
@@ -91,16 +95,106 @@
 
 		}
 
+		const media     = window.matchMedia( '(max-width: 1079px)' )
+		const syncMedia = () => {
+
+			isNarrow = media.matches
+
+		}
+
+		syncMedia()
 		window.addEventListener( 'resize', onResize )
-		return () => window.removeEventListener( 'resize', onResize )
+		media.addEventListener( 'change', syncMedia )
+
+		const onSheetKeyDown = ( event: KeyboardEvent ) => {
+
+			if ( !isNarrow || !panelOpen || !pageRight ) return
+
+			if ( event.key === 'Escape' ) {
+
+				event.preventDefault()
+				panelOpen = false
+				return
+
+			}
+
+			if ( event.key !== 'Tab' ) return
+
+			const focusable = Array.from( pageRight.querySelectorAll<HTMLElement>(
+				'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+			) ).filter( element => element.getClientRects().length > 0 )
+
+			if ( !focusable.length ) {
+
+				event.preventDefault()
+				pageRight.focus()
+				return
+
+			}
+
+			const first  = focusable[0]
+			const last   = focusable[focusable.length - 1]
+			const active = document.activeElement
+
+			if ( event.shiftKey && ( active === first || active === pageRight ) ) {
+
+				event.preventDefault()
+				last.focus()
+
+			}
+			else if ( !event.shiftKey && active === last ) {
+
+				event.preventDefault()
+				first.focus()
+
+			}
+
+		}
+
+		document.addEventListener( 'keydown', onSheetKeyDown )
+
+		return () => {
+
+			window.removeEventListener( 'resize', onResize )
+			media.removeEventListener( 'change', syncMedia )
+			document.removeEventListener( 'keydown', onSheetKeyDown )
+
+		}
+
+	} )
+
+	$effect( () => {
+
+		if ( typeof document === 'undefined' || !pageRight ) return
+		const open = showResults && isNarrow && panelOpen
+
+		if ( open ) {
+
+			const active = document.activeElement
+			if ( active instanceof HTMLElement && !pageRight.contains( active ) ) lastFocused = active
+
+			const frame = requestAnimationFrame( () => {
+
+				if ( open && pageRight ) pageRight.focus( { preventScroll: true } )
+
+			} )
+			return () => cancelAnimationFrame( frame )
+
+		}
+
+		if ( isNarrow && lastFocused ) {
+
+			const target = lastFocused
+			lastFocused  = null
+			if ( target.isConnected && !pageRight.contains( target ) ) target.focus( { preventScroll: true } )
+
+		}
 
 	} )
 
 	const onSheetPointerDown = ( event: PointerEvent ) => {
 
 		if ( window.matchMedia( '(min-width: 1080px)' ).matches ) return
-		const target = event.target as Element | null
-		if ( target?.closest( '.mobile-sheet-close' ) ) return
 		const bar   = event.currentTarget as HTMLElement
 		const panel = bar.closest( '.page-right' ) as HTMLElement | null
 		if ( !panel ) return
@@ -325,8 +419,13 @@
 				type="button"
 			></button>
 			<div
+				bind:this={pageRight}
 				style={`--sheet-height: ${Math.round( sheetHeightRatio * 1000 ) / 10}dvh`}
 				class={[ 'page-right', !panelOpen && 'page-right--closed' ]}
+				aria-label={t( 'resultsPanel' )}
+				aria-modal={isNarrow && panelOpen ? 'true' : undefined}
+				role={isNarrow ? 'dialog' : 'region'}
+				tabindex="-1"
 			>
 				<div
 					class="mobile-sheet-bar"
@@ -341,15 +440,6 @@
 						class="mobile-sheet-handle"
 						aria-hidden="true"
 					></span>
-					<button
-						class="mobile-sheet-close"
-						aria-label={t( 'close' )}
-						onclick={() => panelOpen = false}
-						title={t( 'close' )}
-						type="button"
-					>
-						<span class={CLEAR_ICON}></span>
-					</button>
 				</div>
 				<SearchResults />
 			</div>
@@ -373,6 +463,17 @@
 				title={t( 'resizePanel' )}
 				type="button"
 			></button>
+		{/if}
+		{#if showResults && !panelOpen}
+			<button
+				class="panel-reopen tooltip tooltip--top"
+				aria-label={t( 'showResults' )}
+				onclick={() => panelOpen = true}
+				title={t( 'showResults' )}
+				type="button"
+			>
+				<span class={PACKAGE_ICON}></span>
+			</button>
 		{/if}
 	</div>
 

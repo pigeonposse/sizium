@@ -376,7 +376,7 @@ test( 'splits search and package results into two desktop columns', async ( { pa
 		leftBackground   : 'rgba(0, 0, 0, 0)',
 		rightOverflow    : 'auto',
 		rightRadiusRight : '0px',
-		summaryPos       : 'sticky',
+		summaryPos       : 'static',
 		viewportWidth    : panels?.rightRightEdge,
 		viewportHeight   : panels?.rightHeight,
 	} )
@@ -405,24 +405,74 @@ test( 'splits search and package results into two desktop columns', async ( { pa
 
 	} )
 	await expect( page.locator( '.pkg-compact' ) ).toBeVisible()
-	await expect( page.locator( '.result .container-pkg .container--header' ) ).toBeHidden()
 	const compactState = await page.locator( '.page-right' ).evaluate( el => {
 
-		const compact = el.querySelector( '.pkg-compact' )
+		const compact = el.querySelector( '.result-sticky .pkg-compact' )
 		const summary = el.querySelector( '.result .container-pkg' )
 		const panel   = el
+		const pkgBox  = summary?.getBoundingClientRect()
+		const sticky  = el.querySelector( '.result-sticky' )
 		return {
-			width              : compact && summary ? Math.round( summary.getBoundingClientRect().width ) : 0,
-			height             : compact && summary ? Math.round( summary.getBoundingClientRect().height ) : 0,
+			width              : compact ? Math.round( compact.getBoundingClientRect().width ) : 0,
+			height             : compact ? Math.round( compact.getBoundingClientRect().height ) : 0,
+			overviewOffscreen  : pkgBox ? pkgBox.bottom <= 21 : false,
+			stickyPos          : sticky ? getComputedStyle( sticky ).position : '',
+			overviewHeight     : summary?.getBoundingClientRect().height ?? 0,
 			compact            : Boolean( compact ),
 			noHorizontalScroll : panel.scrollWidth <= panel.clientWidth,
 		}
 
 	} )
-	expect( compactState.compact ).toBe( true )
+	expect( compactState ).toMatchObject( {
+		compact            : true,
+		overviewOffscreen  : true,
+		stickyPos          : 'sticky',
+		noHorizontalScroll : true,
+	} )
 	expect( compactState.width ).toBeLessThan( 700 )
-	expect( compactState.height ).toBeLessThanOrEqual( 40 )
-	expect( compactState.noHorizontalScroll ).toBe( true )
+	expect( compactState.height ).toBeLessThanOrEqual( 50 )
+	expect( compactState.overviewHeight ).toBeGreaterThan( 150 )
+
+	const stickyTrigger = await page.locator( '.page-right' ).evaluate( async el => {
+
+		const compact  = el.querySelector( '.result-sticky .pkg-compact' )
+		const overview = el.querySelector( '.result .container-pkg' )
+		if ( !compact || !overview ) return undefined
+		const measure = async ( top: number ) => {
+
+			el.scrollTop = top
+			await new Promise( resolve => setTimeout( resolve, 120 ) )
+			return {
+				top      : Math.round( el.scrollTop ),
+				scrolled : el.classList.contains( 'page-right--scrolled' ),
+				compact  : getComputedStyle( compact ).visibility,
+				height   : el.scrollHeight,
+				overview : Math.round( overview.getBoundingClientRect().bottom ),
+			}
+
+		}
+		return {
+			initial   : await measure( 0 ),
+			early     : await measure( 60 ),
+			afterPass : await measure( 520 ),
+		}
+
+	} )
+	expect( stickyTrigger?.initial ).toMatchObject( {
+		scrolled : false,
+		compact  : 'hidden',
+	} )
+	expect( stickyTrigger?.early ).toMatchObject( {
+		scrolled : false,
+		compact  : 'hidden',
+	} )
+	expect( stickyTrigger?.early.overview ).toBeGreaterThan( 100 )
+	expect( stickyTrigger?.afterPass ).toMatchObject( {
+		scrolled : true,
+		compact  : 'visible',
+	} )
+	expect( stickyTrigger?.afterPass.height ).toBe( stickyTrigger?.initial.height )
+	expect( stickyTrigger?.afterPass.height ).toBe( stickyTrigger?.early.height )
 	await expect( page.locator( '.pkg-compact .badge' ) ).toHaveCount( 0 )
 	const compactTitleSize = await page.locator( '.pkg-compact--identity a' ).evaluate( el => parseFloat( getComputedStyle( el ).fontSize ) )
 	expect( compactTitleSize ).toBeGreaterThanOrEqual( 15 )
@@ -462,7 +512,7 @@ test( 'splits search and package results into two desktop columns', async ( { pa
 	await expect( page.locator( '.result .deps--header' ) ).toBeVisible()
 	const stickyFilters = await page.evaluate( () => {
 
-		const summary = document.querySelector( '.result .container-pkg' )
+		const summary = document.querySelector( '.result-sticky .pkg-compact' )
 		const filters = document.querySelector( '.result .deps--header' )
 		if ( !summary || !filters ) return undefined
 		return {
@@ -535,10 +585,12 @@ test( 'comparison shows dependency tabs and pivots between packages', async ( { 
 	expect( selectedHover.shadow ).not.toBe( 'none' )
 	expect( selectedHover.border ).not.toBe( unselectedBorder )
 	await page.mouse.move( 10, 10 )
-	await page.locator( '.compare-card' ).nth( 0 ).focus()
+	await page.locator( '.compare-card--select' ).nth( 0 ).focus()
 	await page.keyboard.press( 'Enter' )
 	await expect( page.locator( '.compare-tab[aria-selected="true"]' ) ).toContainText( 'vite' )
 	await expect( page.locator( '.compare-card' ).nth( 0 ) ).toHaveClass( /compare-card--selected/ )
+	await expect( page.locator( '.compare-card' ).nth( 0 ) ).not.toHaveAttribute( 'role', 'button' )
+	await expect( page.locator( '.compare-card--select' ).nth( 0 ) ).toHaveAttribute( 'aria-pressed', 'true' )
 
 	await page.locator( '.compare-tab' ).nth( 1 ).click()
 	await expect( page.locator( '.compare-tab[aria-selected="true"]' ) ).toContainText( 'react' )
@@ -559,12 +611,14 @@ test( 'comparison shows dependency tabs and pivots between packages', async ( { 
 	await expect( page.locator( '.compare-deps--tabs' ) ).toBeHidden()
 	const stickyState = await page.locator( '.page-right' ).evaluate( el => {
 
-		const sticky = el.querySelector( '.compare-sticky' )
-		const bar    = el.querySelector( '.compare-deps--bar' )
+		const sticky  = el.querySelector( '.compare-sticky' )
+		const compact = el.querySelector( '.compare-compact' )
+		const bar     = el.querySelector( '.compare-deps--bar' )
 		return {
 			stickyPos          : sticky ? getComputedStyle( sticky ).position : '',
-			stickyTop          : sticky ? Math.round( sticky.getBoundingClientRect().top ) : -1,
-			stickyHeight       : sticky ? Math.round( sticky.getBoundingClientRect().height ) : 0,
+			stickyTop          : compact ? Math.round( compact.getBoundingClientRect().top ) : -1,
+			stickyHeight       : compact ? Math.round( compact.getBoundingClientRect().height ) : 0,
+			compactVisible     : compact ? getComputedStyle( compact ).visibility : '',
 			tabsBarDisplay     : bar ? getComputedStyle( bar ).display : '',
 			noHorizontalScroll : el.scrollWidth <= el.clientWidth,
 		}
@@ -572,6 +626,7 @@ test( 'comparison shows dependency tabs and pivots between packages', async ( { 
 	} )
 	expect( stickyState ).toMatchObject( {
 		stickyPos          : 'sticky',
+		compactVisible     : 'visible',
 		tabsBarDisplay     : 'none',
 		noHorizontalScroll : true,
 	} )
@@ -586,7 +641,7 @@ test( 'comparison shows dependency tabs and pivots between packages', async ( { 
 	await expect( page.locator( '.compare-deps--panel-head' ) ).toBeVisible()
 	const stickyCompareFilters = await page.evaluate( () => {
 
-		const sticky  = document.querySelector( '.compare-sticky' )
+		const sticky  = document.querySelector( '.compare-sticky .compare-compact' )
 		const filters = document.querySelector( '.compare-deps--panel-head' )
 		if ( !sticky || !filters ) return undefined
 		return {
@@ -687,43 +742,29 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 	} )
 	await page.goto( '/?s=vite' )
 	await expect( page.locator( '.pkg-title' ) ).toContainText( 'vite', { timeout: 60_000 } )
-	await expect( page.locator( '.mobile-sheet-close' ) ).toBeVisible()
-	const closeAlignment = await page.evaluate( () => {
-
-		const bar   = document.querySelector( '.mobile-sheet-bar' )?.getBoundingClientRect()
-		const close = document.querySelector( '.mobile-sheet-close' )?.getBoundingClientRect()
-		if ( !bar || !close ) return 99
-		return Math.abs( ( bar.top + bar.height / 2 ) - ( close.top + close.height / 2 ) )
-
-	} )
-	expect( closeAlignment ).toBeLessThan( 2 )
+	await expect( page.locator( '.mobile-sheet-close' ) ).toHaveCount( 0 )
 	const mobileChrome = await page.evaluate( () => {
 
-		const bar   = document.querySelector( '.mobile-sheet-bar' )
-		const close = document.querySelector( '.mobile-sheet-close' )
-		if ( !bar || !close ) return undefined
-		const barStyle   = getComputedStyle( bar )
-		const closeStyle = getComputedStyle( close )
+		const bar    = document.querySelector( '.mobile-sheet-bar' )
+		const handle = document.querySelector( '.mobile-sheet-handle' )
+		if ( !bar || !handle ) return undefined
+		const barBox    = bar.getBoundingClientRect()
+		const handleBox = handle.getBoundingClientRect()
+		const barStyle  = getComputedStyle( bar )
 		return {
 			barPosition : barStyle.position,
 			barBlur     : barStyle.backdropFilter,
 			barBorder   : barStyle.borderBottomWidth,
-			closeWidth  : Math.round( close.getBoundingClientRect().width ),
-			closeHeight : Math.round( close.getBoundingClientRect().height ),
-			closeRadius : closeStyle.borderTopLeftRadius,
-			closeShadow : closeStyle.boxShadow,
+			handleAlign : Math.round( Math.abs( ( barBox.left + barBox.width / 2 ) - ( handleBox.left + handleBox.width / 2 ) ) ),
 		}
 
 	} )
 	expect( mobileChrome ).toMatchObject( {
 		barPosition : 'sticky',
 		barBorder   : '1px',
-		closeWidth  : 28,
-		closeHeight : 28,
-		closeRadius : '50%',
+		handleAlign : 0,
 	} )
 	expect( mobileChrome?.barBlur ).toContain( 'blur' )
-	expect( mobileChrome?.closeShadow ).not.toBe( 'none' )
 	const sheet = await page.locator( '.page-right' ).evaluate( el => {
 
 		const rect  = el.getBoundingClientRect()
@@ -761,46 +802,52 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 
 	} )
 	await expect( page.locator( '.pkg-compact' ) ).toBeVisible()
-	await expect( page.locator( '.result .container-pkg .container--header' ) ).toBeHidden()
 	await expect( page.locator( '.result .deps--header' ) ).toBeVisible()
 	const mobileSingleSticky = await page.evaluate( () => {
 
 		const bar     = document.querySelector( '.mobile-sheet-bar' )?.getBoundingClientRect()
 		const summary = document.querySelector( '.result .container-pkg' )
+		const compact = document.querySelector( '.result-sticky .pkg-compact' )
+		const sticky  = document.querySelector( '.result-sticky' )
 		const filters = document.querySelector( '.result .deps--header' )
 		const panel   = document.querySelector( '.page-right' )
-		if ( !bar || !summary || !filters || !panel ) return undefined
+		if ( !bar || !summary || !compact || !sticky || !filters || !panel ) return undefined
 		const summaryBox = summary.getBoundingClientRect()
+		const compactBox = compact.getBoundingClientRect()
 		const filtersBox = filters.getBoundingClientRect()
 		return {
 			summaryPosition : getComputedStyle( summary ).position,
+			stickyPosition  : getComputedStyle( sticky ).position,
 			filtersPosition : getComputedStyle( filters ).position,
-			summaryTop      : Math.round( summaryBox.top ),
+			compactTop      : Math.round( compactBox.top ),
 			barBottom       : Math.round( bar.bottom ),
-			summaryHeight   : Math.round( summaryBox.height ),
+			compactHeight   : Math.round( compactBox.height ),
 			filtersTop      : Math.round( filtersBox.top ),
-			summaryBottom   : Math.round( summaryBox.bottom ),
+			compactBottom   : Math.round( compactBox.bottom ),
 			filtersHeight   : Math.round( filtersBox.height ),
+			overviewHidden  : summaryBox.bottom <= bar.bottom,
 			scrolled        : panel.classList.contains( 'page-right--scrolled' ),
 			noHorizontal    : panel.scrollWidth <= panel.clientWidth,
 		}
 
 	} )
 	expect( mobileSingleSticky ).toMatchObject( {
-		summaryPosition : 'sticky',
+		summaryPosition : 'static',
+		stickyPosition  : 'sticky',
 		filtersPosition : 'sticky',
+		overviewHidden  : true,
 		scrolled        : true,
 		noHorizontal    : true,
 	} )
-	expect( mobileSingleSticky?.summaryTop ?? 0 ).toBeGreaterThanOrEqual( ( mobileSingleSticky?.barBottom ?? 0 ) + 1 )
-	expect( mobileSingleSticky?.summaryHeight ?? 999 ).toBeLessThanOrEqual( 40 )
-	expect( mobileSingleSticky?.filtersTop ?? 0 ).toBeGreaterThanOrEqual( ( mobileSingleSticky?.summaryBottom ?? 0 ) - 1 )
-	expect( mobileSingleSticky?.filtersTop ?? 999 ).toBeLessThanOrEqual( ( mobileSingleSticky?.summaryBottom ?? 0 ) + 40 )
+	expect( mobileSingleSticky?.compactTop ?? 0 ).toBeGreaterThanOrEqual( ( mobileSingleSticky?.barBottom ?? 0 ) + 1 )
+	expect( mobileSingleSticky?.compactHeight ?? 999 ).toBeLessThanOrEqual( 50 )
+	expect( mobileSingleSticky?.filtersTop ?? 0 ).toBeGreaterThanOrEqual( ( mobileSingleSticky?.compactBottom ?? 0 ) - 1 )
+	expect( mobileSingleSticky?.filtersTop ?? 999 ).toBeLessThanOrEqual( ( mobileSingleSticky?.compactBottom ?? 0 ) + 40 )
 	expect( mobileSingleSticky?.filtersHeight ?? 999 ).toBeLessThanOrEqual( 70 )
 	const mobileSingleWidths = await page.evaluate( () => {
 
 		const finder  = document.querySelector( '.finder--results' )?.getBoundingClientRect()
-		const summary = document.querySelector( '.result .container-pkg' )?.getBoundingClientRect()
+		const summary = document.querySelector( '.result-sticky .pkg-compact' )?.getBoundingClientRect()
 		const filters = document.querySelector( '.result .deps--header' )?.getBoundingClientRect()
 		if ( !finder || !summary || !filters ) return undefined
 		return {
@@ -835,15 +882,19 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 
 	}
 	const minHeight = await dragSheet( 900 )
-	const maxHeight = await dragSheet( -1_200 )
+	const maxHeight = await dragSheet( -500 )
 	expect( minHeight ).toBeGreaterThanOrEqual( 292 )
 	expect( minHeight ).toBeLessThanOrEqual( 300 )
 	expect( maxHeight ).toBeGreaterThan( 770 )
 	expect( maxHeight ).toBeLessThanOrEqual( 780 )
 
-	await page.locator( '.mobile-sheet-close' ).click()
+	await page.locator( '.mobile-sheet-backdrop' ).click( {
+		position : {
+			x : 10,
+			y : 10,
+		},
+	} )
 	await expect( page.locator( '.page-right' ) ).toHaveClass( /page-right--closed/ )
-	await expect( page.locator( '.mobile-sheet-close' ) ).toBeHidden()
 
 	await page.locator( 'input#s' ).fill( 'vite, react' )
 	await expect( page.locator( '.compare-card' ) ).toHaveCount( 2, { timeout: 60_000 } )
@@ -873,7 +924,7 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 
 	await page.locator( '.page-right' ).evaluate( el => {
 
-		el.scrollTop = 600
+		el.scrollTop = el.scrollHeight
 
 	} )
 	await expect( page.locator( '.compare-compact' ) ).toBeVisible()
@@ -881,20 +932,21 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 	await expect( page.locator( '.compare-deps--panel-head' ) ).toBeVisible()
 	const mobileCompareSticky = await page.evaluate( () => {
 
-		const bar    = document.querySelector( '.mobile-sheet-bar' )?.getBoundingClientRect()
-		const sticky = document.querySelector( '.compare-sticky' )
-		const head   = document.querySelector( '.compare-deps--panel-head' )
-		const panel  = document.querySelector( '.page-right' )
-		if ( !bar || !sticky || !head || !panel ) return undefined
-		const stickyBox = sticky.getBoundingClientRect()
-		const headBox   = head.getBoundingClientRect()
+		const bar     = document.querySelector( '.mobile-sheet-bar' )?.getBoundingClientRect()
+		const sticky  = document.querySelector( '.compare-sticky' )
+		const compact = document.querySelector( '.compare-compact' )
+		const head    = document.querySelector( '.compare-deps--panel-head' )
+		const panel   = document.querySelector( '.page-right' )
+		if ( !bar || !sticky || !compact || !head || !panel ) return undefined
+		const compactBox = compact.getBoundingClientRect()
+		const headBox    = head.getBoundingClientRect()
 		return {
 			stickyPosition : getComputedStyle( sticky ).position,
 			headPosition   : getComputedStyle( head ).position,
-			stickyTop      : Math.round( stickyBox.top ),
+			stickyTop      : Math.round( compactBox.top ),
 			barBottom      : Math.round( bar.bottom ),
-			stickyHeight   : Math.round( stickyBox.height ),
-			stickyBottom   : Math.round( stickyBox.bottom ),
+			stickyHeight   : Math.round( compactBox.height ),
+			stickyBottom   : Math.round( compactBox.bottom ),
 			headTop        : Math.round( headBox.top ),
 			headHeight     : Math.round( headBox.height ),
 			scrolled       : panel.classList.contains( 'page-right--scrolled' ),
@@ -916,7 +968,7 @@ test( 'mobile results appear as a full-width bottom sheet and can be dismissed',
 	const mobileCompareWidths = await page.evaluate( () => {
 
 		const finder  = document.querySelector( '.finder--results' )?.getBoundingClientRect()
-		const summary = document.querySelector( '.compare-sticky' )?.getBoundingClientRect()
+		const summary = document.querySelector( '.compare-sticky .compare-compact' )?.getBoundingClientRect()
 		const filters = document.querySelector( '.compare-deps--panel-head' )?.getBoundingClientRect()
 		if ( !finder || !summary || !filters ) return undefined
 		return {
@@ -996,6 +1048,7 @@ test( 'desktop results panel can be closed, reopened and resized with limits', a
 	await page.locator( '.desktop-panel-close' ).click()
 	await expect( panel ).toHaveClass( /page-right--closed/ )
 	await expect( page.locator( '.page-layout' ) ).toHaveClass( /page-layout--panel-closed/ )
+	await expect( page.locator( '.panel-reopen' ) ).toBeVisible()
 	const closedState = await page.evaluate( () => {
 
 		const left  = document.querySelector( '.page-left' )?.getBoundingClientRect()
@@ -1009,9 +1062,93 @@ test( 'desktop results panel can be closed, reopened and resized with limits', a
 	expect( closedState.rightDisplay ).toBe( 'none' )
 	expect( closedState.leftHeight ).toBeGreaterThan( 800 )
 
-	await page.locator( '.search-submit' ).click()
+	await page.locator( '.panel-reopen' ).click()
 	await expect( panel ).not.toHaveClass( /page-right--closed/ )
 	await expect( page.locator( '.page-layout' ) ).not.toHaveClass( /page-layout--panel-closed/ )
+	await expect( page.locator( '.panel-reopen' ) ).toHaveCount( 0 )
+	const reopenedWidth = ( await panel.boundingBox() )?.width ?? 0
+	expect( reopenedWidth ).toBeGreaterThanOrEqual( 380 )
+	expect( reopenedWidth ).toBeLessThanOrEqual( 390 )
+
+	await page.locator( '.search-submit' ).click()
+	await expect( panel ).not.toHaveClass( /page-right--closed/ )
 
 } )
 
+test( 'applies saved theme and language before hydration and translates stats', async ( { page } ) => {
+
+	await page.addInitScript( () => {
+
+		window.localStorage.setItem( 'sizium:settings:v1', JSON.stringify( {
+			theme    : 'dark',
+			language : 'es',
+		} ) )
+
+	} )
+	await page.goto( '/' )
+	await expect( page.locator( 'script[src="/theme-init.js"]' ) ).toHaveCount( 1 )
+	await expect( page.locator( 'html' ) ).toHaveAttribute( 'data-theme', 'dark' )
+	await expect( page.locator( 'html' ) ).toHaveAttribute( 'lang', 'es' )
+	await expect( page.locator( '.header--eyebrow' ) ).toHaveText( /inspector de paquetes npm/i )
+
+	await page.locator( '.dropzone--input' ).first().setInputFiles( {
+		name     : 'package.json',
+		mimeType : 'application/json',
+		buffer   : Buffer.from( JSON.stringify( {
+			name    : 'local-i18n-pkg',
+			version : '1.0.0',
+		} ) ),
+	} )
+	await expect( page.locator( '.pkg-title' ) ).toContainText( 'local-i18n-pkg', { timeout: 60_000 } )
+	await expect( page.locator( '.stat-card--label' ).first() ).toHaveText( 'Tamaño total' )
+	await expect( page.locator( '.stat-card--label' ).nth( 2 ) ).toHaveText( 'Paquetes instalados' )
+	await expect( page.locator( '.stat-card--sub' ).first() ).toContainText( 'árbol completo' )
+
+} )
+
+test( 'persists comparison dependency filter and sort in the URL', async ( { page } ) => {
+
+	await page.setViewportSize( {
+		width  : 1280,
+		height : 900,
+	} )
+	await page.goto( '/?s=vite,react' )
+	await expect( page.locator( '.compare-card' ) ).toHaveCount( 2, { timeout: 60_000 } )
+	await expect( page.locator( '.compare-tab[aria-selected="true"]' ) ).toContainText( 'vite' )
+	await page.locator( '#compare-filter' ).fill( 'esbuild' )
+	await expect( page ).toHaveURL( /filter=esbuild/, { timeout: 5_000 } )
+	await expect( page.locator( '.compare-deps--panel' ) ).toContainText( 'esbuild' )
+	await page.locator( '#compare-sort' ).selectOption( 'size' )
+	await expect( page ).toHaveURL( /sort=size/, { timeout: 5_000 } )
+
+	await page.reload( { waitUntil: 'networkidle' } )
+	await expect( page.locator( '.compare-card' ) ).toHaveCount( 2, { timeout: 60_000 } )
+	await expect( page.locator( '#compare-filter' ) ).toHaveValue( 'esbuild' )
+	await expect( page.locator( '#compare-sort' ) ).toHaveValue( 'size' )
+	await expect( page.locator( '.compare-deps--panel' ) ).toContainText( 'esbuild' )
+
+} )
+
+test( 'mobile results sheet traps focus, closes with Escape and can be reopened', async ( { page } ) => {
+
+	await page.setViewportSize( {
+		width  : 390,
+		height : 844,
+	} )
+	await page.goto( '/?s=chalk' )
+	await expect( page.locator( '.pkg-title' ) ).toContainText( 'chalk', { timeout: 60_000 } )
+	const panel = page.locator( '.page-right' )
+	await expect( panel ).toHaveAttribute( 'role', 'dialog' )
+	await expect( panel ).toHaveAttribute( 'aria-modal', 'true' )
+	await expect.poll( () => page.evaluate( () => document.activeElement?.classList.contains( 'page-right' ) ) ).toBe( true )
+
+	await page.keyboard.press( 'Tab' )
+	expect( await page.evaluate( () => document.querySelector( '.page-right' )?.contains( document.activeElement ) ) ).toBe( true )
+	await page.keyboard.press( 'Escape' )
+	await expect( panel ).toHaveClass( /page-right--closed/ )
+	await expect( page.locator( '.panel-reopen' ) ).toBeVisible()
+	await page.locator( '.panel-reopen' ).click()
+	await expect( panel ).not.toHaveClass( /page-right--closed/ )
+	await expect( page.locator( '.panel-reopen' ) ).toHaveCount( 0 )
+
+} )

@@ -5,7 +5,6 @@
 	<div class="backdrop--orb backdrop--orb-1"></div>
 	<div class="backdrop--orb backdrop--orb-2"></div>
 	<div class="backdrop--orb backdrop--orb-3"></div>
-	<div class="backdrop--grid"></div>
 </div>
 
 <style>
@@ -54,17 +53,6 @@
   opacity: 0.22;
   animation-delay: -11s;
   animation-duration: 26s;
-}
-
-.backdrop--grid {
-  position: absolute;
-  inset: -35%;
-  background-image:
-    linear-gradient(var(--backdrop-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--backdrop-grid) 1px, transparent 1px);
-  background-size: 58px 58px;
-  mask-image: radial-gradient(ellipse 55% 55% at 50% 50%, black 30%, transparent 78%);
-  transform: rotate(45deg);
 }
 
 @keyframes backdrop-float {

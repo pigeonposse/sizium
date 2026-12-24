@@ -82,7 +82,7 @@
 			return
 
 		}
-		if ( value === active ) return
+		if ( value.length < 2 || value === active ) return
 
 		const timer = setTimeout( () => {
 

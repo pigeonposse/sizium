@@ -94,7 +94,15 @@
 
 		}
 
-		const onPointerDown = () => {
+		const onPointerDown = ( event: PointerEvent ) => {
+
+			const target = findTooltip( event.target )
+			if ( target && event.pointerType === 'touch' ) {
+
+				void show( target )
+				return
+
+			}
 
 			hide()
 

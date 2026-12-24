@@ -16,6 +16,7 @@ import type {
 	SiziumResponse,
 } from '@sizium/core'
 
+import { t }         from '#settings'
 import {
 	decodeQueryParam,
 	downloadJsonFile,
@@ -262,10 +263,10 @@ const formatError = ( error: unknown, packageName: string ) => {
 			: String( error )
 
 	if ( /404|not found/i.test( message ) )
-		return `Package "${packageName}" was not found. Check the name and version and try again.`
+		return t( 'errorPackageNotFound', { name: packageName } )
 
 	if ( /Failed to fetch|NetworkError|fetch failed/i.test( message ) )
-		return 'The npm registry could not be reached. Check your connection and try again.'
+		return t( 'errorRegistryOffline' )
 
 	return message
 
@@ -449,8 +450,8 @@ class PackageState {
 			return {
 				data  : undefined,
 				error : isLocalDir
-					? `Local project folder "${localName}" is not loaded in this session. Drop the project folder or choose it again to inspect it.`
-					: `Local package "${localName}" is not loaded in this session. Drop its package.json or choose it again to inspect it.`,
+					? t( 'errorLocalDirUnloaded', { name: localName } )
+					: t( 'errorLocalFileUnloaded', { name: localName } ),
 				source : isLocalDir ? 'local-dir' : 'local',
 				label  : token,
 			}
@@ -627,7 +628,7 @@ class PackageState {
 			}
 			catch {
 
-				this.error = `Could not read "${fileName}": the file must contain valid JSON.`
+				this.error = t( 'errorInvalidJson', { name: fileName } )
 				return undefined
 
 			}
@@ -640,7 +641,7 @@ class PackageState {
 				|| !( parsed as { name: string } ).name.trim()
 			) {
 
-				this.error = `"${fileName}" must be a valid package.json with a "name" field.`
+				this.error = t( 'errorInvalidPackageJson', { name: fileName } )
 				return undefined
 
 			}

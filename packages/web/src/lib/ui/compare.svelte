@@ -11,17 +11,16 @@
 		CompareResult,
 		PkgData,
 		PkgInfo,
-		SortType,
 	} from '#appstate'
 
 	import {
 		PAGE_SIZE,
-		SORT_DEFAULT,
 		userState,
 	} from '#appstate'
 	import { Badge } from '#components'
 	import {
 		ALERT_ICON,
+		CHECK_ICON,
 		CLEAR_ICON,
 		COMPARE_ICON,
 		DOWNLOAD_ICON,
@@ -118,8 +117,6 @@
 	} )
 
 	let selectedQuery                      = $state( '' )
-	let filter                             = $state( '' )
-	let sortBy                             = $state<SortType>( SORT_DEFAULT )
 	let visible                            = $state( PAGE_SIZE )
 	let highlightedId : string | undefined = $state( undefined )
 	let highlightTimer: ReturnType<typeof setTimeout> | undefined
@@ -137,13 +134,13 @@
 		const card = activeCard
 		if ( !card?.data || !card.main ) return undefined
 
-		const filterValue = filter.trim()
+		const filterValue = pkg.filter.trim()
 		const app         = new SiziumFilter( {
 			...card.data,
 			packages : [ ...card.data.packages ],
 		} )
 		const result      = app.run( {
-			sort   : sortBy,
+			sort   : pkg.sortBy,
 			filter : filterValue || undefined,
 		} )
 		const packages    = 'filtered' in result ? result.filtered : result.packages
@@ -167,8 +164,8 @@
 	$effect( () => {
 
 		void activeCard?.result.query
-		void filter
-		void sortBy
+		void pkg.filter
+		void pkg.sortBy
 		visible = PAGE_SIZE
 
 	} )
@@ -186,7 +183,7 @@
 	const selectTab = ( query: string ) => {
 
 		selectedQuery = query
-		filter        = ''
+		pkg.filter    = ''
 		visible       = PAGE_SIZE
 		highlightedId = undefined
 
@@ -209,7 +206,7 @@
 	const isCardInteractive = ( event: Event ) => {
 
 		const target      = event.target as Element | null
-		const interactive = target?.closest( 'a, button, input, select, textarea, summary, [role="button"]' )
+		const interactive = target?.closest( 'a, button, input, select, textarea, summary' )
 		return Boolean( interactive && interactive !== event.currentTarget )
 
 	}
@@ -217,16 +214,6 @@
 	const selectCard = ( event: MouseEvent, card: Card ) => {
 
 		if ( !card.data || !card.main || isCardInteractive( event ) ) return
-		selectTab( card.result.query )
-
-	}
-
-	const onCardKeyDown = ( event: KeyboardEvent, card: Card ) => {
-
-		if ( event.target !== event.currentTarget ) return
-		if ( event.key !== 'Enter' && event.key !== ' ' ) return
-		event.preventDefault()
-		if ( !card.data || !card.main ) return
 		selectTab( card.result.query )
 
 	}
@@ -259,9 +246,9 @@
 
 		if ( !activeData ) return
 
-		if ( filter.trim() ) {
+		if ( pkg.filter.trim() ) {
 
-			filter = ''
+			pkg.filter = ''
 			await tick()
 
 		}
@@ -309,40 +296,8 @@
 {/snippet}
 
 <section class="compare">
-	<div class="compare-sticky">
+	<div class="compare-main">
 		<div class="container-pkg">
-			<div class="compare-compact">
-				<span class="compare-compact--label">
-					{t( 'packagesCompared', { count: results.length } )}
-					<span class="compare-compact--total">· {roundToTwoDecimals( totals.sizeMB )} MB</span>
-				</span>
-				<div class="compare-compact--items">
-					{#each availableCards as card ( card.result.query )}
-						<span class={[ 'compare-compact--pkg', activeCard?.result.query === card.result.query && 'compare-compact--pkg-active' ]}>
-							<button
-								class="compare-compact--select"
-								onclick={() => selectTab( card.result.query )}
-								type="button"
-							>
-								<strong>{card.main?.name || card.result.query}</strong>
-								{#if card.data}
-									<span>{roundToTwoDecimals( card.data.sizeMB )} MB</span>
-								{/if}
-							</button>
-							<span class="compare-compact--remove">
-								<button
-									aria-label={t( 'removeCompare', { name: card.main?.name || card.result.query } )}
-									onclick={() => void removePackage( card.result.query )}
-									title={t( 'removeCompare', { name: card.main?.name || card.result.query } )}
-									type="button"
-								>
-									<span class={CLEAR_ICON}></span>
-								</button>
-							</span>
-						</span>
-					{/each}
-				</div>
-			</div>
 			<div class="container--header">
 				<div class="pkg-heading">
 					<span class="pkg-eyebrow">
@@ -391,14 +346,11 @@
 
 			<div class="compare-grid">
 				{#each cards as card ( card.result.query )}
-					<div
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+					<article
 						class={[ 'compare-card', activeCard?.result.query === card.result.query && 'compare-card--selected' ]}
-						aria-label={t( 'selectCompare', { name: card.main?.name || card.result.query } )}
-						aria-pressed={activeCard?.result.query === card.result.query}
 						onclick={event => selectCard( event, card )}
-						onkeydown={event => onCardKeyDown( event, card )}
-						role="button"
-						tabindex={card.data && card.main ? 0 : -1}
 					>
 						{#if card.result.loading}
 							<div class="skeleton skeleton--line"></div>
@@ -417,6 +369,16 @@
 								<Badge type="tertiary">{sourceLabel( card.result.source )}</Badge>
 								<div class="compare-card--head-meta">
 									<span class="compare-card--version">v{card.main.version}</span>
+									<button
+										class="icon-link compare-card--select tooltip tooltip--top"
+										aria-label={t( 'selectCompare', { name: card.main.name } )}
+										aria-pressed={activeCard?.result.query === card.result.query}
+										onclick={() => selectTab( card.result.query )}
+										title={t( 'selectCompare', { name: card.main.name } )}
+										type="button"
+									>
+										<span class={activeCard?.result.query === card.result.query ? CHECK_ICON : COMPARE_ICON}></span>
+									</button>
 									{@render removeButton( card.result.query, card.main.name )}
 								</div>
 							</div>
@@ -489,7 +451,7 @@
 								</button>
 							</div>
 						{/if}
-					</div>
+					</article>
 				{/each}
 			</div>
 		</div>
@@ -531,6 +493,43 @@
 	</div>
 
 	{#if availableCards.length > 0}
+		<div class="compare-sticky">
+			<div class="compare-compact">
+				<span class="compare-compact--label">
+					{t( 'packagesCompared', { count: results.length } )}
+					<span class="compare-compact--total">· {roundToTwoDecimals( totals.sizeMB )} MB</span>
+				</span>
+				<div class="compare-compact--items">
+					{#each availableCards as card ( card.result.query )}
+						<span class={[ 'compare-compact--pkg', activeCard?.result.query === card.result.query && 'compare-compact--pkg-active' ]}>
+							<button
+								class="compare-compact--select"
+								onclick={() => selectTab( card.result.query )}
+								type="button"
+							>
+								<strong>{card.main?.name || card.result.query}</strong>
+								{#if card.data}
+									<span>{roundToTwoDecimals( card.data.sizeMB )} MB</span>
+								{/if}
+							</button>
+							<span class="compare-compact--remove">
+								<button
+									aria-label={t( 'removeCompare', { name: card.main?.name || card.result.query } )}
+									onclick={() => void removePackage( card.result.query )}
+									title={t( 'removeCompare', { name: card.main?.name || card.result.query } )}
+									type="button"
+								>
+									<span class={CLEAR_ICON}></span>
+								</button>
+							</span>
+						</span>
+					{/each}
+				</div>
+			</div>
+		</div>
+	{/if}
+
+	{#if availableCards.length > 0}
 		<div class="compare-deps">
 			<div
 				id="compare-deps-panel"
@@ -550,20 +549,20 @@
 								{#if activeData.isFiltered}
 									{t( 'filteredFrom', {
 										total : activeData.packageNum,
-										sort  : getSortLabel( sortBy ),
+										sort  : getSortLabel( pkg.sortBy ),
 									} )}
 								{:else}
 									{t( 'packagesInTree', {
 										count : activeData.packageNum,
-										sort  : getSortLabel( sortBy ),
+										sort  : getSortLabel( pkg.sortBy ),
 									} )}
 								{/if}
 							</p>
 						</div>
 						<DepsFilters
 							idPrefix="compare"
-							bind:filter
-							bind:sortBy
+							bind:filter={pkg.filter}
+							bind:sortBy={pkg.sortBy}
 						/>
 					</div>
 
@@ -595,7 +594,7 @@
 						{/if}
 					{:else}
 						<div class="alert">
-							{t( 'noDepsMatch' )} <strong>{filter}</strong>. {t( 'tryAnotherFilter' )}
+							{t( 'noDepsMatch' )} <strong>{pkg.filter}</strong>. {t( 'tryAnotherFilter' )}
 						</div>
 					{/if}
 				{/if}
